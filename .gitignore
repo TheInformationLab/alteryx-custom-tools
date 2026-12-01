@@ -1,0 +1,28 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+
+# Node (tool UIs)
+node_modules/
+
+# Alteryx CLI build output
+.ayx_cli.cache/
+build/
+dist/
+*.yxi
+
+# Local credentials and machine config
+.env
+*.local.*
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
