@@ -19,6 +19,10 @@ These tools are not made, endorsed or supported by Alteryx, Inc. or Dropbox, Inc
 
 - [Dropbox connector upgrade and release plan](docs/plans/dropbox-connector-plan.md)
 
+## Spikes
+
+- [S1: SDK v2 tools on Alteryx One Workspace Execution](docs/spikes/s1-alteryx-one.md) (probe code in `spikes/s1-alteryx-one/`)
+
 ## Downloads
 
 Installers will be published on the [Releases](../../releases) page, one release per tool.

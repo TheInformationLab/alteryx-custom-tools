@@ -1,0 +1,194 @@
+# Spike S1: SDK v2 `.yxi` on Alteryx One Workspace Execution
+
+- **Issue:** [#1](https://github.com/TheInformationLab/alteryx-custom-tools/issues/1)
+- **Plan:** [Dropbox connector plan](../plans/dropbox-connector-plan.md), sections 1, 5 and 9
+- **Code:** [`spikes/s1-alteryx-one/`](../../spikes/s1-alteryx-one/README.md)
+- **Partner-channel draft:** [s1-alteryx-partner-question.md](s1-alteryx-partner-question.md)
+- **Status:** S1a is built and tested offline. The cloud runs are **pending** and need a Workspace Admin. S1b has not started.
+- **Desk research date:** 2026-12-01. All sources were accessed that day.
+
+## 1. Question
+
+Can a Python SDK v2 `.yxi`, uploaded through **Environment Customization**, run on Alteryx One **Workspace Execution** from a packaged workflow?
+
+The spike runs in two stages:
+
+- **S1a** (this stage): a template-style probe tool that does not use DCM.
+- **S1b** (later): a DCM-reading tool whose connection is synced through Alteryx Links. See section 7.
+
+## 2. Findings from desk research
+
+Evidence labels:
+
+- **[P]** primary source, read in full;
+- **[S]** search snippet only;
+- **[I]** inferred, not stated by Alteryx;
+- **[L]** observed locally, read-only.
+
+Source IDs refer to section 9.
+
+### 2.1 Bottom line
+
+The documentation supports the path in principle, but no page covers this exact combination. The answer stays: **test it, and get written confirmation from Alteryx.**
+
+| # | Finding | Status | Source |
+|---|---|---|---|
+| F1 | Since 14 Aug 2026, Workspace Admins can upload MSI and YXI files through Environment Customization (EC). The platform installs them on Workspace Execution nodes. | [P] | S-1, S-2 |
+| F2 | EC shows an install status (Pending, Installed or Failed) and the latest error message only. There is no history, no install log and no version shown for a YXI. | [P] | S-1 |
+| F3 | EC is Enterprise Edition only. Nodes pull and install EC files every time they start. | [P] | S-12, S-14 |
+| F4 | "Installing a driver or tool on your computer does not install it in Workspace Execution." A Workspace Admin must add it through EC. | [P] | S-6 |
+| F5 | Connectors built with the Python SDK v2 need AMP on Workspace Execution. The back end is AMP-enabled. | [P] | S-3 |
+| F6 | Alteryx's own SDK v2 connectors (Box, SharePoint, Google Drive, OneDrive and others) and the Auto Insights Uploader, which is an SDK v2 tool built for Python 3.13, are supported on Workspace Execution. They are pre-installed, not added through EC. | [P] / [I] | S-4 |
+| F7 | A Workspace Admin chooses the engine version (Workspace Admin > Workspace Execution > Configuration). The last four releases are offered, and provisioning takes about 15 minutes. | [P] | S-5 |
+| F8 | Designer 2026.1+ embeds Python 3.13, and tools built for 3.10 do not run on it. A Python 3.13 YXI therefore needs a **2026.1+ engine** on the nodes. | [P] / [I] | S-15, S-16 |
+| F9 | The *Workspace Execution on Alteryx Data Plane* page still says "custom tools are not supported". It conflicts with F1 and is probably stale. | [P] / [I] | S-5 |
+| F10 | Running in Alteryx One has needed a `.yxzp` Workflow Package. Designer **2026.4** adds running and scheduling `.yxmd` files in Alteryx One, but `.yxzp` stays the default. | [P] | S-8, S-11, S-17 |
+| F11 | A `.yxzp` packages macros and local files, **not** YXI tools. That is why EC is needed. | [P] / [S] | S-18 |
+| F12 | Cloud runs appear on the Jobs page with Type `CEFD_DESKTOP`. The output ZIP always contains the engine log plus the output files. Files written to `%temp%` are dropped from it. | [P] | S-3, S-19 |
+| F13 | Nodes run in a Windows container under a service account. There is no Windows auth, no UNC paths and no Run As. Outbound internet access is not documented. | [P] / [I] | S-3 |
+| F14 | Whether DCM connections in a third-party schema namespace sync to Alteryx One, and how "Allow in SDKs" applies there, is **not documented**. This is S1b's main risk. | Unknown | S-21, S-24 |
+
+### 2.2 Packaging a `.yxzp`
+
+- **[L]** A `.yxzp` exported by Designer, inspected locally, is a plain ZIP. The `.yxmd` sits at the root and supporting macros are in a sub-folder. It has no manifest.
+- **[I]** `scripts/package_yxzp.py` reproduces that layout. Alteryx does not document the format, so **Designer's File > Save As > Alteryx One (Designer Workflow Package)** remains the reference route. The scripted packages are a fallback, for example for a Library upload.
+- **Plain `.yxmd`:** S-17 says Designer 2026.4 can run `.yxmd` workflows in Alteryx One. It has not been verified here; runbook step A6b tests it.
+
+### 2.3 Build facts (offline, this branch)
+
+- The build interpreter is uv-managed CPython **3.13.16**, the same version as Designer 2026.4's embedded Python. [L]
+- `TilS1Probe.yxi` is about 95 MB. It holds:
+  - the bundled `site-packages`, so installing it needs no pip and no network;
+  - `main.pyz`;
+  - `manifest.json` with `"version": "3.13"`;
+  - a tool `Config.xml` that references `SdkEnginePlugin`.
+
+  This is the same structure as the locally installed Auto Insights Uploader. [L]
+- The baseline workflow ran with `AlteryxEngineCmd` on the local Designer 2026.4 AMP engine. It wrote its CSV next to the workflow, through the relative output path. [L]
+- The probe workflow was **not** run locally, because it needs the tool installed in Designer. The plugin was exercised with the SDK's in-process test service instead. That proves the record logic, but not a Designer or cloud run. [L]
+- The probe workflow XML was written by hand, following the node layout of SDK v2 tools in Designer's sample workflows. Designer may rewrite it on first save. [I]
+- The static tool UI uses the minimal HTML GUI handshake (`SetConfiguration` and `GetConfiguration`). It is unverified in Designer. It does not matter for cloud runs, because nodes never open a tool UI. [I]
+
+## 3. Roles and rules
+
+- **Agent:** builds and inspects. It never signs in, never uploads and never installs anything into Designer or Alteryx One.
+- **Workspace Admin (WA):** a human with Workspace Admin rights in an Enterprise workspace. The WA does every install, upload and run.
+- Store evidence privately under `evidence/S1/<yyyy-mm-dd>/`, with a `notes.md` that gives times in UTC. Scrub it before anything goes into this public repo:
+  - no workspace names or IDs;
+  - no tenant IDs, user names or emails;
+  - no tokens or cookies in screenshots.
+- Use a **sandbox workspace** if one is available. EC installs into every node of a workspace.
+
+## 4. Runbook
+
+Build the YXI from the committed head of this branch (`uv run python scripts/build.py`). Record `probe_build_id` and the SHA-256 from `build/build-info.json` before starting.
+
+### 4.0 Preconditions (WA, once)
+
+| # | Action | Capture | Pass |
+|---|---|---|---|
+| 0.1 | Workspace Admin > Workspace Execution > Configuration: record the current engine version, then select the newest 2026.x engine (it must be 2026.1 or later). Wait about 15 minutes for provisioning. | A screenshot of the engine list and the selected version. | The engine is 2026.1+. If none is offered, **stop**: S1 fails on version. |
+| 0.2 | Confirm the edition is Enterprise and that Environment Customization is visible. | A screenshot of the EC section. | EC is present. |
+| 0.3 | Confirm your role has Workspace Execution Author access, with the Desktop Workflows and Desktop Connections permissions. | A screenshot of the role screen. | Both permissions are granted. |
+| 0.4 | In Designer, open File > Manage Connections > Alteryx Links and check that the test workspace is the active link. | The link status and region (no workspace name). | The link is active. |
+
+### 4.1 Step 0: baseline (standard tools only)
+
+| # | Action | Capture | Pass |
+|---|---|---|---|
+| 0.5 | Open `workflows/S1_step0_baseline.yxmd` in Designer. Save As > Alteryx One > Designer Workflow Package. Run it from Alteryx One, then download the output ZIP. | The Jobs row (Type, status, Job ID), the engine log, and `S1_step0_baseline.csv`. | The job succeeds, Type is `CEFD_DESKTOP`, and the CSV's `engine_version` is the engine chosen in 0.1, not the local Designer version. |
+
+### 4.2 S1a: probe tool
+
+| # | Who | Action | Capture | Pass / fail |
+|---|---|---|---|---|
+| A1 | Agent | Build the YXI and record its SHA-256 and `probe_build_id`. | `build-info.json`. | The structure checks pass. This is done by `build.py`. |
+| A2 | WA (optional) | Install the YXI in local Designer and run `S1a_probe.yxmd` with AMP on. Keep the CSV as the **local fingerprint**. | `S1a_probe.csv` (local). | It runs. Its record is the baseline for A7. |
+| A3 | WA | Save `S1a_probe.yxmd` (and `S1a_probe_amp_off.yxmd`) to Alteryx One as a `.yxzp`. Note any alerts about the custom tool. If Designer cannot open the workflow without the tool installed, do A2 first, or upload `build/S1a_probe.yxzp`. | A screenshot of the save dialog and any dependency alerts. | The save succeeds. A blocking alert about the tool is itself a finding. |
+| A4 | WA | **Control run before upload.** Run `S1a_probe` in Alteryx One before the YXI is in EC. | The job status and the exact error text from the engine log. | **Expected to fail** with an unknown or missing tool error. If it succeeds, stop and investigate: the node already has the tool. |
+| A5 | WA | Upload `TilS1Probe.yxi` in Environment Customization. Record the upload time (UTC). Refresh until the status leaves Pending. | Screenshots of Pending and then the final status, plus the full message text. | **Installed** passes. **Failed** fails S1a at install; send the message to Alteryx. |
+| A6 | WA | Run `S1a_probe` (the `.yxzp`) again. On the Jobs page, record the Job ID and Type, then download the output ZIP. | The Jobs row, the engine log (it contains a `TilEnvProbe <field>=` line per field), and `S1a_probe.csv`. | The job succeeds, the CSV has one record, and `probe_build_id` equals A1's. |
+| A6b | WA | Run the plain `S1a_probe.yxmd` in Alteryx One, if the Designer 2026.4 `.yxmd` feature is offered. | The same as A6. | Record whether a plain `.yxmd` works. This is not required for S1a to pass. |
+| A7 | Agent | Compare the cloud record with A2 (or with the local values known from the build machine). | A short difference report. | **Cloud execution proven** when Type is `CEFD_DESKTOP`, `hostname` and `username_sha256_prefix` differ from local, and the paths or `engine_version` differ. |
+| A8 | WA | **Negative run:** run `S1a_probe_amp_off` once. | The error text. | **Expected to fail**, because SDK v2 needs AMP. Keep the text for the admin guide. If it succeeds, record whether AMP was forced on. |
+| A9 | Agent | Read `reach_dropbox_api` and `reach_dropbox_content` from A6. | Both values. | `HTTP <any status>` means egress works. `ERROR ...` (timeout, DNS, TLS) is a **blocker** for cloud support. Ask Alteryx (question 5). |
+| A10 | WA | Delete the EC resource after the spike, unless S1b follows straight away. | The final EC state. | The resource is removed. |
+
+### 4.3 S1a pass and fail criteria
+
+- **Pass:** A4 fails as expected, A5 shows Installed, A6 succeeds with a matching `probe_build_id`, and A7 proves cloud execution.
+- **Fail on install:** A5 shows Failed. Escalate with the message.
+- **Fail on runtime:** A5 shows Installed but A6 fails. Capture the engine log and escalate.
+- **Pass with a blocker:** S1a passes but A9 shows no egress. The Dropbox tools cannot work in the cloud until Alteryx explains the network path.
+- **Inconclusive:** A4 succeeds, or A7 cannot tell cloud from local. Investigate before changing the plan.
+
+## 5. Results
+
+Fill this in from the scrubbed evidence. Leave a cell empty, not guessed, if something was not observed.
+
+| Step | Date (UTC) | Engine / version | Job Type | Status | Key observation | Evidence file |
+|---|---|---|---|---|---|---|
+| 0.1 engine |  |  | n/a |  |  |  |
+| 0.5 baseline |  |  |  |  |  |  |
+| A2 local probe |  |  | n/a |  |  |  |
+| A3 save `.yxzp` |  | n/a | n/a |  |  |  |
+| A4 control |  |  |  |  |  |  |
+| A5 EC install |  | n/a | n/a |  |  |  |
+| A6 cloud probe |  |  |  |  |  |  |
+| A6b plain `.yxmd` |  |  |  |  |  |  |
+| A7 comparison |  | n/a | n/a |  |  |  |
+| A8 AMP off |  |  |  |  |  |  |
+| A9 egress |  | n/a | n/a |  |  |  |
+
+**S1a outcome:** _pending_. **Alteryx written confirmation:** _pending_.
+
+## 6. If S1a fails
+
+Follow plan section 9 and the research fallbacks. F1 is the default: support Desktop and Server only, and list Workspace Execution as "not supported yet". Record the outcome in the Phase 0 go/no-go note, and update plan section 5.
+
+## 7. S1b (later stage, outline only)
+
+S1b reuses S2's `tildropbox` DCM schemas and probe code, so it waits for S2.
+
+1. Build a DCM-reading probe with `--dcm-namespace tildropbox`. It outputs only non-secret fingerprints: the connection ID, data-source fields, the token length, and a SHA-256 prefix of the token. Use a **dummy** refresh token, never a real one.
+2. Run it locally with "Allow connection for SDK" ticked, then save the workflow to Alteryx One with **Sync Designer Connections** ticked.
+3. In Alteryx One, check:
+   - whether the connection synced;
+   - which schema name it shows;
+   - whether an SDK-access control exists;
+   - whether the connection ID is preserved.
+4. Upload the S1b YXI through EC, run it, and compare fingerprints. Then rotate the credential in Alteryx One only and rerun.
+5. Grep the output ZIP for the dummy token. **Zero matches is required.**
+
+The main risk is F14. Questions 3, 4 and 6 of the partner draft cover it.
+
+## 8. Offline vs pending
+
+| Done offline (agent) | Pending (WA, in Alteryx One) |
+|---|---|
+| uv environment, YXI build, structure checks, SHA-256 | Engine selection (0.1) and EC availability (0.2) |
+| Unit and plugin tests (`pytest`), ruff | The baseline cloud run (0.5) |
+| Baseline workflow run on the local AMP engine | A2 to A10 |
+| Scripted `.yxzp` packages | Whether a plain `.yxmd` runs in Alteryx One (A6b) |
+| Partner-channel draft | Sending the draft, and Alteryx's written reply |
+
+## 9. Sources
+
+- S-1 Environment Customization: https://help.alteryx.com/workspace-execution/en/workspace-execution-environment-customization.html
+- S-2 Workspace Execution release notes: https://help.alteryx.com/release-notes/en/workspace-execution-release-notes.html
+- S-3 Notes, Limitations, and FAQ: https://help.alteryx.com/workspace-execution/en/notes,-limitations,-and-faq.html
+- S-4 Tool, Engine, Driver, and Connector Compatibility: https://help.alteryx.com/workspace-execution/en/tool,-engine,-driver,-and-connector-compatibility.html
+- S-5 Workspace Execution on Alteryx Data Plane: https://help.alteryx.com/platform/en/admin/admin-reference/admin-console/workspace-execution-on-alteryx-data-plane.html
+- S-6 Tips and Troubleshooting: https://help.alteryx.com/workspace-execution/en/workspace-execution-tips-and-troubleshooting.html
+- S-8 Save and Open Workflows: https://help.alteryx.com/workspace-execution/en/save-and-open-workflows.html
+- S-11 DCM: Run Workflows with Workspace Execution: https://help.alteryx.com/dcm/en/manage-and-run-dcm/run-workflows-with-workspace-execution.html
+- S-12 Community blog "Automation Unlocked" (2026-07-17, Alteryx author): https://community.alteryx.com/discussion/1437126
+- S-14 Alteryx One release notes: https://help.alteryx.com/release-notes/en/alteryx-one-release-notes.html
+- S-15 Designer 2026.1 release notes: https://help.alteryx.com/release-notes/en/designer-release-notes/designer-2026-1-release-notes.html [S]
+- S-16 Alteryx Embedded Python: https://help.alteryx.com/release-notes/en/version-support-policy/alteryx-embedded-python.html [S]
+- S-17 Designer 2026.4 release notes: https://help.alteryx.com/release-notes/en/designer-release-notes/designer-2026-4-release-notes.html
+- S-18 Designer Connectors: https://help.alteryx.com/designer/current/en/tools/connectors.html [S]
+- S-19 View and Execute with Workspace Execution: https://help.alteryx.com/workspace-execution/en/view-and-execute-with-workspace-execution.html
+- S-21 Synchronize DCM Connections: https://help.alteryx.com/dcm/en/collaboration-and-sync/synchronize-dcm-connections.html
+- S-24 DCM - Server: https://help.alteryx.com/server/current/en/configure/system-settings/dcm---server.html
+- S-26 PyPI: https://pypi.org/pypi/ayx-python-sdk/json and https://pypi.org/pypi/ayx-plugin-cli/json
