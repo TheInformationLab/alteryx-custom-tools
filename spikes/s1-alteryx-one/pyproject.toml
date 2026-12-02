@@ -1,0 +1,33 @@
+[project]
+name = "til-s1-alteryx-one-spike"
+version = "0"
+description = "Spike S1a: environment probe tool for Alteryx One Workspace Execution. Not shipped."
+requires-python = "==3.13.*"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "ayx-plugin-cli==1.4.0",
+  "ayx-python-sdk==2.6.1",
+  "click>=8.1,<8.2", # typer 0.9.0 (pinned by the CLI) breaks on click 8.2+
+  "pip",             # the CLI shells out to `python -m pip` when bundling the YXI
+  "pytest",
+  "ruff",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["workspace/backend/tests"]
+pythonpath = ["workspace/backend"]

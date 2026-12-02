@@ -1,0 +1,44 @@
+{
+    "name": "TilS1Probe",
+    "tool_category": "TIL Spikes",
+    "package_icon_path": "configuration\\default_package_icon.png",
+    "author": "The Information Lab",
+    "company": "The Information Lab",
+    "copyright": "2026",
+    "description": "Spike S1a environment probe for Alteryx One Workspace Execution. Not for production use.",
+    "ayx_cli_version": "1.4.0",
+    "backend_language": "python",
+    "backend_language_settings": {
+        "python_version": "3.13",
+        "requirements_local_path": "backends\\requirements-local.txt",
+        "requirements_thirdparty_path": "backends\\requirements-thirdparty.txt"
+    },
+    "tools": {
+        "TilEnvProbe": {
+            "backend": {
+                "tool_module": "ayx_plugins",
+                "tool_class_name": "TilEnvProbe"
+            },
+            "ui": {},
+            "configuration": {
+                "long_name": "TilEnvProbe",
+                "description": "S1a spike: outputs one record describing the execution environment.",
+                "version": "1.0",
+                "search_tags": [],
+                "help_url": "https://help.alteryx.com/developer-help",
+                "icon_path": "configuration\\TilEnvProbe_1_0\\icon.png",
+                "input_anchors": {},
+                "output_anchors": {
+                    "Output": {
+                        "label": "",
+                        "allow_multiple": false,
+                        "optional": false
+                    }
+                },
+                "dcm_namespace": "",
+                "writes_output_data": false
+            }
+        }
+    },
+    "tool_version": "1.0"
+}
