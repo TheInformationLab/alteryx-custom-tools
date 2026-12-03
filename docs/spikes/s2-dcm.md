@@ -158,7 +158,7 @@ Fill in one row per case. Leave the "Shape" box for the key paths that R1 step 7
 | Case | Date | Designer version | DCM mode / SDK access | Result (PASS/FAIL) | Same connection ID? | Data source title shown | Leak scan | Notes |
 |------|------|------------------|-----------------------|--------------------|---------------------|-------------------------|-----------|-------|
 | R1 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS | n/a (first pick) | TIL Dropbox (S2 probe) | 158 files, no marker, none unreadable (Designer closed) | No error dialog on install. `SetupConnection` returned 200. Probe A: `response_received`, `has_credentials` and `secret_found` true, hash matches the marker. The first run with Designer open reported one locked file (`GUITempLock` in an engine temp folder); the rerun with Designer closed was clean. |
-| M1 | | | | | | | | |
+| M1 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS | Yes | TIL Dropbox (S2 probe) | 160 files, no marker, none unreadable | A 1.0 then B 1.0. No error dialog. Manage Connections shows one connection. Picked in B from the same filtered dialog; B also saved an empty `Secrets` element. A and B both passed with matching hashes. The saved workflow held only B; the script ran both from the template. Whether the **Add data source** list shows the type once is to be confirmed in M2. |
 | M2 | | | | | | | | |
 | M3 | | | | | | | | |
 | M4 | | | | | | | | |
