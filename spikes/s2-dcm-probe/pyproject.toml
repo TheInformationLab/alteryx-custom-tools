@@ -1,0 +1,40 @@
+[project]
+name = "til-s2-dcm-probe"
+version = "0"
+description = "Spike S2: DCM schema, picker and get_connection probe tools (not shipped)"
+requires-python = "==3.13.*"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "ayx-plugin-cli==1.4.0",
+  "ayx-python-sdk==2.6.1",
+  "click>=8.1,<8.2",  # typer 0.9.0 (pinned by the CLI) breaks on click 8.2+
+  "pip",              # the CLI shells out to `python -m pip` when bundling the .yxi
+  "pytest",
+  "ruff",
+  "til-dcm-probe-core",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+til-dcm-probe-core = { path = "shared/dcm_probe_core", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = ["build", "dist", ".local", "**/node_modules", "**/.ayx_cli.cache"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "D"]
+ignore = ["D203", "D213", "S603", "S607", "D105", "D107"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "D"]
+"probe-*/backend/setup.py" = ["D"]

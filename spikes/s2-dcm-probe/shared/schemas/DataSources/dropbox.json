@@ -1,0 +1,43 @@
+{
+  "title": {
+    "translationId": "dc.schemas.datasource.tildropbox.dropbox.title",
+    "text": "TIL Dropbox (S2 probe)"
+  },
+  "fields": {
+    "host": {
+      "type": "text",
+      "required": true,
+      "initialValue": "api.dropboxapi.com",
+      "title": {
+        "translationId": "dc.schemas.datasource.tildropbox.dropbox.host",
+        "text": "API host"
+      }
+    },
+    "parameters.appKey": {
+      "type": "text",
+      "required": false,
+      "title": {
+        "translationId": "dc.schemas.datasource.tildropbox.dropbox.appKey",
+        "text": "App key (leave blank for the TIL app)"
+      }
+    },
+    "parameters.pathRoot": {
+      "type": "text",
+      "required": false,
+      "initialValue": "home",
+      "title": {
+        "translationId": "dc.schemas.datasource.tildropbox.dropbox.pathRoot",
+        "text": "Path root (home or team)"
+      }
+    }
+  },
+  "layouts": {
+    "default": {
+      "fields": [
+        {"id": "host"},
+        {"id": "parameters.appKey"},
+        {"id": "parameters.pathRoot"}
+      ]
+    }
+  }
+}
