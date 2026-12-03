@@ -19,6 +19,10 @@ These tools are not made, endorsed or supported by Alteryx, Inc. or Dropbox, Inc
 
 - [Dropbox connector upgrade and release plan](docs/plans/dropbox-connector-plan.md)
 
+## Spikes
+
+- [S2: custom DCM schemas, connection picker and `get_connection`](docs/spikes/s2-dcm.md) (Desktop stage)
+
 ## Downloads
 
 Installers will be published on the [Releases](../../releases) page, one release per tool.
