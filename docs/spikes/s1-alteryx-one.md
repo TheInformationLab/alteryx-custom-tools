@@ -131,7 +131,7 @@ Fill this in from the scrubbed evidence. Leave a cell empty, not guessed, if som
 |---|---|---|---|---|---|---|
 | 0.1 engine |  |  | n/a |  |  |  |
 | 0.5 baseline |  |  |  |  |  |  |
-| A2 local probe |  |  | n/a |  |  |  |
+| A2 local probe | 2026-12-03 | Designer 2026.4.0.24908 (AMP) | n/a | Passed | One record, build ID `56ac0c3-20261202T160908Z`, no warnings. See 5.1. | Private evidence |
 | A3 save `.yxzp` |  | n/a | n/a |  |  |  |
 | A4 control |  |  |  |  |  |  |
 | A5 EC install |  | n/a | n/a |  |  |  |
@@ -141,6 +141,24 @@ Fill this in from the scrubbed evidence. Leave a cell empty, not guessed, if som
 | A8 egress |  | n/a | n/a |  |  |  |
 
 **S1a outcome:** _pending_. **Alteryx written confirmation:** _pending_.
+
+### 5.1 Local fingerprint (A2)
+
+The local Designer run gives the values that A7 compares against. The hostname and username hash are kept in the private evidence, not here.
+
+| Field | Local value (scrubbed) | What A7 looks for in the cloud record |
+|---|---|---|
+| `sdk_provider_class` | `AMPProviderV2` | The same. Anything else means the tool did not run under AMP. |
+| `engine_version` | `2026.4.0.24908` | The engine chosen in step 0.1. |
+| `python_version` | 3.13.16, built with MSC v.1935 (the build machine's uv Python is MSC v.1944; both are 3.13 and ABI-compatible) | 3.13.x. |
+| `python_executable` | Designer's embedded Python under `%LOCALAPPDATA%\Alteryxin\Python\` | A different path. |
+| `tool_install_path` | The per-user tools folder, `%APPDATA%\Alteryx\Tools\TilEnvProbe_1_0\` | The location where Environment Customization installs tools. This is still unknown. |
+| `engine_temp_dir`, `workflow_dir` | Under the user's `%TEMP%`. The workflow ran from a `Temp\Staging\<GUID>` copy. | Different roots. |
+| `engine_constant_names` | Includes a constant called `Cloud`. | The same names. Its **value** would be a direct cloud indicator, but this build records names only. |
+| `proxy_configuration_keys` | `ProxyCommonPassword;ProxyCommonUserName;ProxyRequiresCredentials` (names only) | Any proxy set on the nodes. |
+| `cloud_env_var_names` | `ALTERYX_CEF_INIT`, `ALTERYX_PROXY_CONFIGURATION`, `AYX_OOP_TLS_ENABLED`, plus one unrelated variable from a local tool | Names that do **not** appear locally. `ALTERYX_CEF_INIT` refers to Designer's embedded browser, not to cloud execution. |
+| `reach_dropbox_api`, `reach_dropbox_content` | `HTTP 429`, `HTTP 404` | Any HTTP status. |
+| `probe_warnings` | Empty | Empty. Each warning names a field that the SDK could not supply. |
 
 ## 6. If S1a fails
 
