@@ -1,0 +1,22 @@
+{
+  "title": {
+    "translationId": "dc.schemas.connection.tildropbox.dropbox-oauth.title",
+    "text": "TIL Dropbox (S2 probe)"
+  },
+  "authenticationMethodTitle": {
+    "translationId": "dc.schemas.connection.tildropbox.dropbox-oauth.authenticationMethodTitle",
+    "text": "OAuth refresh token"
+  },
+  "connectionStringType": "None",
+  "dataSource": "tildropbox.dropbox",
+  "credentials": {
+    "oauthTokens": {
+      "extends": "tildropbox.oauth-tokens",
+      "required": true,
+      "title": {
+        "translationId": "dc.schemas.connection.tildropbox.dropbox-oauth.oauthTokens",
+        "text": "Dropbox tokens"
+      }
+    }
+  }
+}
