@@ -4,7 +4,7 @@
 - **Issue:** [#2](https://github.com/TheInformationLab/alteryx-custom-tools/issues/2). S3 ([#3](https://github.com/TheInformationLab/alteryx-custom-tools/issues/3)) will extend the same probe UI.
 - **Plan:** [dropbox-connector-plan.md](../plans/dropbox-connector-plan.md), decision D11 and sections 5 and 6.
 - **Code:** [`spikes/s2-dcm-probe/`](../../spikes/s2-dcm-probe/README.md)
-- **Status:** probes built and unit-tested offline. Every Designer step is **pending**: nothing has been installed into Designer, and no DCM connection has been created or read.
+- **Status:** R1 passed in Designer on 2026-12-03, answering questions (a), (b) and (c). The install-order matrix (question d) is pending.
 - **Scope:** Designer 2026.4 Desktop only. Server is a later stage.
 
 ## 1. Questions
@@ -146,7 +146,7 @@ If Designer has a log file open, the scan reports it as "unreadable". Close Desi
 | Q | Pass | Fail |
 |---|------|------|
 | a | After install and restart, no DCM or schema error. **TIL Dropbox (S2 probe)** is offered as a data source type, and the credential and connection can be created with it. (The `.yxi` containing the schemas is already checked by the build.) | Error dialog, or the type is missing |
-| b | **Select DCM connection** opens Designer's dialog showing only `tildropbox` connections, and the UI then shows an ID. The `run` output reports the saved probe's `DcmType='ConnectionId'` and `config elements=['Connection']`. | No dialog, a dialog listing other connection types, no ID stored, or any other element in the tool's configuration |
+| b | **Select DCM connection** opens Designer's dialog showing only `tildropbox` connections, and the UI then shows an ID. The `run` output reports the saved probe's `DcmType='ConnectionId'` and `config elements=['Connection', 'Secrets']`, where `Secrets` is empty (see section 8). | No dialog, a dialog listing other connection types, no ID stored, a non-empty `Secrets` element, or any other element in the tool's configuration |
 | c | `run` prints `PASS` for each probe: `response_received`, `has_credentials` and `secret_found` are true, `secret_length` is 54, and `secret_sha256_12` matches the marker. The leak scan finds the marker in **zero** files and reports no unreadable files. In M7, the run fails cleanly with `has_credentials` false. | Hash mismatch, timeout, crash, or the marker in any scanned file |
 | d | M1 to M4 each meet (c) with the same connection ID, Manage Connections shows a single **TIL Dropbox (S2 probe)** data source type, and there is no error dialog. | Any of M1 to M4 fails, a duplicate type appears, or an error dialog |
 | d (informational) | M5 and M6: record which copy won. Pass if there is no error and the existing connection still works in both tools | If the winner depends on install order or an error appears, mandate byte-identical schemas in both packages (CI drift check) and "upgrade both tools together", or fall back to one schema-owning package (research section 1.4) |
@@ -157,7 +157,7 @@ Fill in one row per case. Leave the "Shape" box for the key paths that R1 step 7
 
 | Case | Date | Designer version | DCM mode / SDK access | Result (PASS/FAIL) | Same connection ID? | Data source title shown | Leak scan | Notes |
 |------|------|------------------|-----------------------|--------------------|---------------------|-------------------------|-----------|-------|
-| R1 | | | | | | | | |
+| R1 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS | n/a (first pick) | TIL Dropbox (S2 probe) | 158 files, no marker, none unreadable (Designer closed) | No error dialog on install. `SetupConnection` returned 200. Probe A: `response_received`, `has_credentials` and `secret_found` true, hash matches the marker. The first run with Designer open reported one locked file (`GUITempLock` in an engine temp folder); the rerun with Designer closed was clean. |
 | M1 | | | | | | | | |
 | M2 | | | | | | | | |
 | M3 | | | | | | | | |
@@ -170,12 +170,43 @@ Fill in one row per case. Leave the "Shape" box for the key paths that R1 step 7
 **Shape returned by `get_connection`** (key paths and types only):
 
 ```text
-(pending R1)
+allowInSdks: bool
+createdOn: str
+credentials.oauthTokens.createdOn: str
+credentials.oauthTokens.lastChangedOn: str
+credentials.oauthTokens.name: str
+credentials.oauthTokens.objectId: str
+credentials.oauthTokens.parameters: dict(empty)
+credentials.oauthTokens.schemaName: str
+credentials.oauthTokens.secrets.refreshToken.value: str
+credentials.oauthTokens.version: float
+dataSource.createdOn: str
+dataSource.host: str
+dataSource.lastChangedOn: str
+dataSource.name: str
+dataSource.objectId: str
+dataSource.parameters.pathRoot: str
+dataSource.schemaName: str
+dataSource.version: float
+lastChangedOn: str
+name: str
+objectId: str
+schemaName: str
+version: float
 ```
+
+R1 observations:
+
+- The response is a camelCase dict at the top level, not the PascalCase or base64 `data` variants. The secret is at `credentials.oauthTokens.secrets.refreshToken.value`, as expected. Optional parameters left blank (`appKey`, `accountEmail`) are omitted, not sent as empty strings.
+- The response includes `allowInSdks`, so the backend can tell an untested connection from one that lacks SDK access.
+- **Check DCM settings** returned status 200 with `DcmMode: Only`, `SdkAccessMode: Allow`, and advertised events `DcmRestCall`, `SetupConnection`, `MakeWebRequest`, `GetGenericOAuth`. `GetGenericOAuth` is worth looking at for S3's sign-in flow.
+- `SetupConnection` returned the chosen connection with body keys `allowInSdks`, `createdOn`, `credentials`, `dataSource`, `lastChangedOn`, `name`, `objectId`, `schemaName`, `version`. The UI read only `objectId`.
+- Designer saved an **empty `<Secrets/>` element** next to `<Connection>` in the probe's configuration (no attributes, no text, no children). The probe UI never writes it, so the react-comms model or Designer adds it. It held nothing here. The real tools must keep it empty and never use the react-comms `Secrets` feature (section 4).
+- With Designer open, the leak scan cannot read Designer's own engine lock file. Run the final scan with Designer closed.
 
 **Answers** (fill in after the runs):
 
-- (a) pending
-- (b) pending
-- (c) pending
+- (a) Yes. The schemas installed from the `.yxi` with no error, and Designer offered the data source and credential types.
+- (b) Yes. The filtered picker opened Designer's dialog and the UI stored only the connection ID (`DcmType='ConnectionId'`), next to an empty `Secrets` element that Designer adds.
+- (c) Yes. `get_connection` returned the secret to the backend (hash matched), and the marker appeared in none of the 158 scanned files: workflow XML, SDK and Designer logs, engine temp files, console output.
 - (d) pending
