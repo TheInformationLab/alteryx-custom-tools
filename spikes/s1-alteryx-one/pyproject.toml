@@ -29,5 +29,5 @@ select = ["E", "F", "W", "I", "B", "UP", "S"]
 "**/tests/**" = ["S101"]
 
 [tool.pytest.ini_options]
-testpaths = ["workspace/backend/tests"]
-pythonpath = ["workspace/backend"]
+testpaths = ["workspace/backend/tests", "tests"]
+pythonpath = ["workspace/backend", "scripts"]
