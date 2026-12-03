@@ -3,8 +3,8 @@
 - **Issue:** [#1](https://github.com/TheInformationLab/alteryx-custom-tools/issues/1)
 - **Plan:** [Dropbox connector plan](../plans/dropbox-connector-plan.md), sections 1, 5 and 9
 - **Code:** [`spikes/s1-alteryx-one/`](../../spikes/s1-alteryx-one/README.md)
-- **Partner-channel draft:** [s1-alteryx-partner-question.md](s1-alteryx-partner-question.md)
-- **Status:** S1a is built and tested offline. The cloud runs are **pending** and need a Workspace Admin. S1b has not started.
+- **Feedback and later-validation notes:** [s1-alteryx-one-feedback.md](s1-alteryx-one-feedback.md)
+- **Status:** S1a **passed** on Alteryx One Workspace Execution on 2026-12-03 (section 5). S1b has not started.
 - **Desk research date:** 2026-12-01. All sources were accessed that day.
 
 ## 1. Question
@@ -29,12 +29,12 @@ Source IDs refer to section 9.
 
 ### 2.1 Bottom line
 
-The documentation supports the path in principle, but no page covers this exact combination. The answer stays: **test it, and get written confirmation from Alteryx.**
+The documentation supports the path in principle, but no page covers this exact combination. S1a tested it, and it works (section 5). Open points are kept as [notes for later validation and feedback](s1-alteryx-one-feedback.md), not as questions that block the work.
 
 | # | Finding | Status | Source |
 |---|---|---|---|
 | F1 | Since 14 Aug 2026, Workspace Admins can upload MSI and YXI files through Environment Customization (EC). The platform installs them on Workspace Execution nodes. | [P] | S-1, S-2 |
-| F2 | EC shows an install status (Pending, Installed or Failed) and the latest error message only. There is no history, no install log and no version shown for a YXI. | [P] | S-1 |
+| F2 | EC shows an install status (Pending, Installed or Failed) and the latest error message only. There is no history, no install log and no version shown for a YXI. **[L] 2026-12-03:** the list shows the status as `Success` (not `Installed`) and `--` in the Version column. | [P] / [L] | S-1 |
 | F3 | EC is Enterprise Edition only. Nodes pull and install EC files every time they start. | [P] | S-12, S-14 |
 | F4 | "Installing a driver or tool on your computer does not install it in Workspace Execution." A Workspace Admin must add it through EC. | [P] | S-6 |
 | F5 | Connectors built with the Python SDK v2 need AMP on Workspace Execution. The back end is AMP-enabled. | [P] | S-3 |
@@ -42,10 +42,10 @@ The documentation supports the path in principle, but no page covers this exact 
 | F7 | A Workspace Admin chooses the engine version (Workspace Admin > Workspace Execution > Configuration). The last four releases are offered, and provisioning takes about 15 minutes. | [P] | S-5 |
 | F8 | Designer 2026.1+ embeds Python 3.13, and tools built for 3.10 do not run on it. A Python 3.13 YXI therefore needs a **2026.1+ engine** on the nodes. | [P] / [I] | S-15, S-16 |
 | F9 | The *Workspace Execution on Alteryx Data Plane* page still says "custom tools are not supported". It conflicts with F1 and is probably stale. | [P] / [I] | S-5 |
-| F10 | Running in Alteryx One has needed a `.yxzp` Workflow Package. Designer **2026.4** adds running and scheduling `.yxmd` files in Alteryx One, but `.yxzp` stays the default. | [P] | S-8, S-11, S-17 |
+| F10 | Running in Alteryx One has needed a `.yxzp` Workflow Package. Designer **2026.4** adds running and scheduling `.yxmd` files in Alteryx One, but `.yxzp` stays the default. **[L]** Workflows with dependencies, such as input files, must still be uploaded as packages. | [P] / [L] | S-8, S-11, S-17 |
 | F11 | A `.yxzp` packages macros and local files, **not** YXI tools. That is why EC is needed. | [P] / [S] | S-18 |
 | F12 | Cloud runs appear on the Jobs page with Type `CEFD_DESKTOP`. The output ZIP always contains the engine log plus the output files. Files written to `%temp%` are dropped from it. | [P] | S-3, S-19 |
-| F13 | Nodes run in a Windows container under a service account. There is no Windows auth, no UNC paths and no Run As. Outbound internet access is not documented. | [P] / [I] | S-3 |
+| F13 | Nodes run in a Windows container under a service account. There is no Windows auth, no UNC paths and no Run As. Outbound internet access is not documented. **[L]** S1a saw outbound HTTPS work, and the run account is `ContainerAdministrator` (section 5.2). | [P] / [I] / [L] | S-3 |
 | F14 | Whether DCM connections in a third-party schema namespace sync to Alteryx One, and how "Allow in SDKs" applies there, is **not documented**. This is S1b's main risk. | Unknown | S-21, S-24 |
 
 ### 2.2 Packaging a `.yxzp`
@@ -108,18 +108,18 @@ Build the YXI from the committed head of this branch (`uv run python scripts/bui
 | A2 | WA (optional) | Install the YXI in local Designer and run `S1a_probe.yxmd` with AMP on. Keep the CSV as the **local fingerprint**. | `S1a_probe.csv` (local). | It runs. Its record is the baseline for A7. |
 | A3 | WA | Save `S1a_probe.yxmd` to Alteryx One as a `.yxzp`. Note any alerts about the custom tool. If Designer cannot open the workflow without the tool installed, do A2 first, or upload `build/S1a_probe.yxzp`. | A screenshot of the save dialog and any dependency alerts. | The save succeeds. A blocking alert about the tool is itself a finding. |
 | A4 | WA | **Control run before upload.** Run `S1a_probe` in Alteryx One before the YXI is in EC. | The job status and the exact error text from the engine log. | **Expected to fail** with an unknown or missing tool error. If it succeeds, stop and investigate: the node already has the tool. |
-| A5 | WA | Upload `TilS1Probe.yxi` in Environment Customization. Record the upload time (UTC). Refresh until the status leaves Pending. | Screenshots of Pending and then the final status, plus the full message text. | **Installed** passes. **Failed** fails S1a at install; send the message to Alteryx. |
+| A5 | WA | Upload `TilS1Probe.yxi` in Environment Customization. Record the upload time (UTC). Refresh until the status leaves Pending. | Screenshots of Pending and then the final status, plus the full message text. | **Installed** (shown as `Success`) passes. **Failed** fails S1a at install; keep the message. |
 | A6 | WA | Run `S1a_probe` (the `.yxzp`) again. On the Jobs page, record the Job ID and Type, then download the output ZIP. | The Jobs row, the engine log (it contains a `TilEnvProbe <field>=` line per field), and `S1a_probe.csv`. | The job succeeds, the CSV has one record, and `probe_build_id` equals A1's. |
 | A6b | WA | Run the plain `S1a_probe.yxmd` in Alteryx One, if the Designer 2026.4 `.yxmd` feature is offered. | The same as A6. | Record whether a plain `.yxmd` works. This is not required for S1a to pass. |
 | A7 | Agent | Compare the cloud record with A2 (or with the local values known from the build machine). | A short difference report. | **Cloud execution proven** when Type is `CEFD_DESKTOP`, `hostname` and `username_sha256_prefix` differ from local, and the paths or `engine_version` differ. |
-| A8 | Agent | Read `reach_dropbox_api` and `reach_dropbox_content` from A6. | Both values. | `HTTP <any status>` means egress works. `ERROR ...` (timeout, DNS, TLS) is a **blocker** for cloud support. Ask Alteryx (question 5). |
+| A8 | Agent | Read `reach_dropbox_api` and `reach_dropbox_content` from A6. | Both values. | `HTTP <any status>` means egress works. `ERROR ...` (timeout, DNS, TLS) is a **blocker** for cloud support. |
 | A9 | WA | Delete the EC resource after the spike, unless S1b follows straight away. Then run `S1a_probe` once more. | The final EC state, plus the job status and error text of the last run. | The resource is removed, and the last run **fails** with a missing-tool error. If A4 was skipped, this post-removal run is the control instead. |
 
 ### 4.3 S1a pass and fail criteria
 
-- **Pass:** A4 (or the post-removal run in A9) fails as expected, A5 shows Installed, A6 succeeds with a matching `probe_build_id`, and A7 proves cloud execution.
+- **Pass:** A4 (or the post-removal run in A9) fails as expected, A5 shows Installed (`Success`), A6 succeeds with a matching `probe_build_id`, and A7 proves cloud execution.
 - **Fail on install:** A5 shows Failed. Escalate with the message.
-- **Fail on runtime:** A5 shows Installed but A6 fails. Capture the engine log and escalate.
+- **Fail on runtime:** A5 shows Installed (`Success`) but A6 fails. Capture the engine log and escalate.
 - **Pass with a blocker:** S1a passes but A8 shows no egress. The Dropbox tools cannot work in the cloud until Alteryx explains the network path.
 - **Inconclusive:** A4 succeeds, or A7 cannot tell cloud from local. Investigate before changing the plan.
 
@@ -129,18 +129,19 @@ Fill this in from the scrubbed evidence. Leave a cell empty, not guessed, if som
 
 | Step | Date (UTC) | Engine / version | Job Type | Status | Key observation | Evidence file |
 |---|---|---|---|---|---|---|
-| 0.1 engine |  |  | n/a |  |  |  |
-| 0.5 baseline | 2026-12-03 | 2026.4.0.24908 |  | Passed | One row from the cloud run; the relative CSV output came back in the output ZIP. | Private evidence |
+| 0.1 engine | 2026-12-03 | 2026.4 (Latest) | n/a | Done | EC is present under Custom Resources > Tools. | Private evidence |
+| 0.5 baseline | 2026-12-03 | 2026.4.0.24908 | `CEFD_DESKTOP` | Passed | One row from the cloud run; the relative CSV output came back in the output ZIP. | Private evidence |
 | A2 local probe | 2026-12-03 | Designer 2026.4.0.24908 (AMP) | n/a | Passed | One record, build ID `56ac0c3-20261202T160908Z`, no warnings. See 5.1. | Private evidence |
-| A3 save `.yxzp` |  | n/a | n/a |  |  |  |
+| A3 save `.yxzp` | 2026-12-03 | n/a | n/a | Passed | No alerts or comments about the custom tool. |  |
 | A4 control |  |  |  | Not run before upload | Replaced by the post-removal run in A9. |  |
-| A5 EC install |  | n/a | n/a | Installed (inferred from A6) | The EC status and message were not captured yet. |  |
-| A6 cloud probe | 2026-12-03 | 2026.4.0.24908 |  | Passed | One record, build ID `56ac0c3-20261202T160908Z` (matches A1), no warnings. See 5.2. | Private evidence |
-| A6b plain `.yxmd` |  |  |  |  |  |  |
-| A7 comparison | 2026-12-03 | n/a | n/a | Cloud execution shown | Host, OS, user and every path differ from A2. Job Type still to confirm. See 5.2. | This doc |
+| A5 EC install | 2026-12-03 11:15 | n/a | n/a | Passed | Status `Success`, Version `--`. | Private evidence (screenshot) |
+| A6 cloud probe | 2026-12-03 | 2026.4.0.24908 | `CEFD_DESKTOP` | Passed | One record, build ID `56ac0c3-20261202T160908Z` (matches A1), no warnings. See 5.2. | Private evidence |
+| A6b plain `.yxmd` | 2026-12-03 |  |  | Noted | Workflows with dependencies, such as input files, must be uploaded as packages. |  |
+| A7 comparison | 2026-12-03 | n/a | n/a | Cloud execution proven | Job Type `CEFD_DESKTOP`. Host, OS, user and every path differ from A2. See 5.2. | This doc |
 | A8 egress | 2026-12-03 | n/a | n/a | Passed | `HTTP 429` and `HTTP 404` from the cloud node: both Dropbox hosts are reachable without Data Bridge. | Private evidence |
+| A9 removal and control | 2026-12-03 11:48 | 2026.4.0.24908 |  | Passed (failed as expected) | After the EC resource was deleted, the run failed: `Could not find the plugin directory 'TilEnvProbe_1_0' in 'C:\Users\ContainerAdministrator\AppData\Roaming\Alteryx\Tools', 'C:\ProgramData\Alteryx\Tools', or 'C:\Program Files\Alteryx\bin\HtmlPlugins'`. | Private evidence (log ZIP) |
 
-**S1a outcome:** _provisional pass_. A6, A7 and A8 pass. It becomes a full pass once the Job Type (`CEFD_DESKTOP`), the EC status (A5) and a failing post-removal run (A9) are recorded. **Alteryx written confirmation:** _pending_.
+**S1a outcome: Pass** (2026-12-03). The YXI installed through EC, the probe ran on Workspace Execution under AMP, the Dropbox hosts were reachable, and removing the resource removed the tool. **Alteryx written confirmation:** not requested. Open points are kept in the [feedback notes](s1-alteryx-one-feedback.md).
 
 ### 5.1 Local fingerprint (A2)
 
@@ -167,7 +168,7 @@ Scrubbed: the cloud hostname and username hash are not reproduced here.
 | Field | Local (A2) | Cloud (A6) | Reading |
 |---|---|---|---|
 | `hostname` | The workstation name | A 12-hex-character, container-style ID | Different host. |
-| `username_sha256_prefix` | Local user | A different hash | Different account (the node's service account, F13). |
+| `username_sha256_prefix` | Local user | The SHA-256 prefix of `ContainerAdministrator` | The container's built-in account (F13). The A9 log shows the same account in its search path. |
 | `os_platform` | Windows 11 | `Windows-2022Server-10.0.20348-SP0` | A Windows Server 2022 node. |
 | `python_executable` | Per-user Designer install | `C:\Program Files\Alteryx\bin\Python\python-3.13.16-embed-amd64\python.exe` | A machine-wide engine install with the same embedded Python 3.13.16. |
 | `tool_install_path` | `%APPDATA%\Alteryx\Tools\TilEnvProbe_1_0\` | `C:\ProgramData\Alteryx\tools\TilEnvProbe_1_0\` | **EC installs the YXI machine-wide**, in the admin tools folder. This was previously undocumented. |
@@ -198,17 +199,17 @@ S1b reuses S2's `tildropbox` DCM schemas and probe code, so it waits for S2.
 4. Upload the S1b YXI through EC, run it, and compare fingerprints. Then rotate the credential in Alteryx One only and rerun.
 5. Grep the output ZIP for the dummy token. **Zero matches is required.**
 
-The main risk is F14. Questions 3, 4 and 6 of the partner draft cover it.
+The main risk is F14. Items L1 to L3 of the [feedback notes](s1-alteryx-one-feedback.md) track it.
 
-## 8. Offline vs pending
+## 8. Offline vs in Alteryx One
 
-| Done offline (agent) | Pending (WA, in Alteryx One) |
+| Done offline (agent) | Done by the WA in Alteryx One (2026-12-03) |
 |---|---|
 | uv environment, YXI build, structure checks, SHA-256 | Engine selection (0.1) and EC availability (0.2) |
-| Unit and plugin tests (`pytest`), ruff | The baseline cloud run (0.5) |
+| Unit, plugin and packaging tests (`pytest`), ruff | The baseline cloud run (0.5) |
 | Baseline workflow run on the local AMP engine | A2 to A9 |
-| Scripted `.yxzp` packages, with the main workflow named in the zip comment | Whether a plain `.yxmd` runs in Alteryx One (A6b) |
-| Partner-channel draft | Sending the draft, and Alteryx's written reply |
+| Scripted `.yxzp` packages, with the main workflow named in the zip comment | The A6b note on packages |
+| Feedback and later-validation notes | S1b, which has not started |
 
 ## 9. Sources
 
