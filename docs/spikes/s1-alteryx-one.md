@@ -151,7 +151,7 @@ The local Designer run gives the values that A7 compares against. The hostname a
 | `sdk_provider_class` | `AMPProviderV2` | The same. Anything else means the tool did not run under AMP. |
 | `engine_version` | `2026.4.0.24908` | The engine chosen in step 0.1. |
 | `python_version` | 3.13.16, built with MSC v.1935 (the build machine's uv Python is MSC v.1944; both are 3.13 and ABI-compatible) | 3.13.x. |
-| `python_executable` | Designer's embedded Python under `%LOCALAPPDATA%\Alteryxin\Python\` | A different path. |
+| `python_executable` | Designer's embedded Python under `%LOCALAPPDATA%\Alteryx\bin\Python\` | A different path. |
 | `tool_install_path` | The per-user tools folder, `%APPDATA%\Alteryx\Tools\TilEnvProbe_1_0\` | The location where Environment Customization installs tools. This is still unknown. |
 | `engine_temp_dir`, `workflow_dir` | Under the user's `%TEMP%`. The workflow ran from a `Temp\Staging\<GUID>` copy. | Different roots. |
 | `engine_constant_names` | Includes a constant called `Cloud`. | The same names. Its **value** would be a direct cloud indicator, but this build records names only. |
