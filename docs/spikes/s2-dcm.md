@@ -4,7 +4,7 @@
 - **Issue:** [#2](https://github.com/TheInformationLab/alteryx-custom-tools/issues/2). S3 ([#3](https://github.com/TheInformationLab/alteryx-custom-tools/issues/3)) will extend the same probe UI.
 - **Plan:** [dropbox-connector-plan.md](../plans/dropbox-connector-plan.md), decision D11 and sections 5 and 6.
 - **Code:** [`spikes/s2-dcm-probe/`](../../spikes/s2-dcm-probe/README.md)
-- **Status:** R1 passed in Designer on 2026-12-03, answering questions (a), (b) and (c). The install-order matrix (question d) is pending.
+- **Status:** R1 and M1 to M4 passed in Designer on 2026-12-03, answering questions (a) to (d) for identical schemas. M5 and M6 (mismatched schemas), M7 (negative test) and M8 (clean-up) are pending.
 - **Scope:** Designer 2026.4 Desktop only. Server is a later stage.
 
 ## 1. Questions
@@ -161,7 +161,7 @@ Fill in one row per case. Leave the "Shape" box for the key paths that R1 step 7
 | M1 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS | Yes | TIL Dropbox (S2 probe) | 160 files, no marker, none unreadable | A 1.0 then B 1.0. No error dialog. Manage Connections shows one connection. Picked in B from the same filtered dialog; B also saved an empty `Secrets` element. A and B both passed with matching hashes. The saved workflow held only B; the script ran both from the template. |
 | M2 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS | Yes | TIL Dropbox (S2 probe) | 161 files, no marker, none unreadable | Both uninstalled, then B 1.0 then A 1.0. No error dialog. The existing connection survived uninstall and reinstall and is listed once, with Technology **TIL Dropbox (S2 probe)**. B kept its saved connection; A was added and picked the same one. Both saved probes: `DcmType='ConnectionId'`, `Connection` plus empty `Secrets`. With A and B both installed, **Create Connection > SDK Tools > Technology** lists **TIL Dropbox (S2 probe)** once. |
 | M3 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS | Yes | TIL Dropbox (S2 probe) | 160 files, no marker, none unreadable | A uninstalled, B 1.0 remains. No error dialog. The connection is still listed and the type is still offered, now from B alone. B kept its saved connection and passed with a matching hash. |
-| M4 | | | | | | | | |
+| M4 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS | Yes | TIL Dropbox (S2 probe) | 160 files, no marker, none unreadable | A 1.0 reinstalled, then B uninstalled. No error dialog. A kept its saved connection and passed with a matching hash. **SDK Tools > Technology** lists the type once, now from A alone. |
 | M5 | | | | | | | | |
 | M6 | | | | | | | | |
 | M7 | | | | | | | | |
@@ -210,4 +210,4 @@ R1 observations:
 - (a) Yes. The schemas installed from the `.yxi` with no error, and Designer offered the data source and credential types.
 - (b) Yes. The filtered picker opened Designer's dialog and the UI stored only the connection ID (`DcmType='ConnectionId'`), next to an empty `Secrets` element that Designer adds.
 - (c) Yes. `get_connection` returned the secret to the backend (hash matched), and the marker appeared in none of the 158 scanned files: workflow XML, SDK and Designer logs, engine temp files, console output.
-- (d) pending
+- (d) Yes, for byte-identical schemas. In M1 to M4 one connection worked in both packages, installed in either order, and survived either package being uninstalled. The type was listed once, the connection ID never changed, and there were no error dialogs. Mismatched schemas (M5, M6) are pending.
