@@ -50,8 +50,9 @@ The documentation supports the path in principle, but no page covers this exact 
 
 ### 2.2 Packaging a `.yxzp`
 
-- **[L]** A `.yxzp` exported by Designer, inspected locally, is a plain ZIP. The `.yxmd` sits at the root and supporting macros are in a sub-folder. It has no manifest.
-- **[I]** `scripts/package_yxzp.py` reproduces that layout. Alteryx does not document the format, so **Designer's File > Save As > Alteryx One (Designer Workflow Package)** remains the reference route. The scripted packages are a fallback, for example for a Library upload.
+- **[L]** A `.yxzp` exported by Designer, inspected locally, is a plain ZIP. The `.yxmd` sits at the root and supporting macros are in a sub-folder. It has no manifest. The **zip comment** holds the main workflow's file name (for example `My workflow.yxmd`).
+- **[L]** Designer's import reads that comment to choose the workflow to open. It extracts the package into a folder named after the `.yxzp`, next to it. The first scripted packages had no comment, and Designer 2026.4 reported `The file "S1_step0_baseline" does not exist.` The extracted workflow still opened by hand.
+- **[I]** `scripts/package_yxzp.py` reproduces that layout, including the comment. A test covers it. Alteryx does not document the format, so **Designer's File > Save As > Alteryx One (Designer Workflow Package)** remains the reference route. The scripted packages are a fallback, for example for a Library upload.
 - **Plain `.yxmd`:** S-17 says Designer 2026.4 can run `.yxmd` workflows in Alteryx One. It has not been verified here; runbook step A6b tests it.
 
 ### 2.3 Build facts (offline, this branch)
@@ -67,6 +68,7 @@ The documentation supports the path in principle, but no page covers this exact 
 - The baseline workflow ran with `AlteryxEngineCmd` on the local Designer 2026.4 AMP engine. It wrote its CSV next to the workflow, through the relative output path. [L]
 - The probe workflow was **not** run locally, because it needs the tool installed in Designer. The plugin was exercised with the SDK's in-process test service instead. That proves the record logic, but not a Designer or cloud run. [L]
 - The probe workflow XML was written by hand, following the node layout of SDK v2 tools in Designer's sample workflows. Designer may rewrite it on first save. [I]
+- **E1 is out of scope.** The probe and the connector target AMP only. With AMP off, Designer 2026.4 shows an "Update to AMP Engine" prompt and the tool reports `This tool is only supported in the AMP Engine. Please enable AMP to use this tool.` No E1 run is planned. [L]
 - The static tool UI uses the minimal HTML GUI handshake (`SetConfiguration` and `GetConfiguration`). It is unverified in Designer. It does not matter for cloud runs, because nodes never open a tool UI. [I]
 
 ## 3. Roles and rules
@@ -104,22 +106,21 @@ Build the YXI from the committed head of this branch (`uv run python scripts/bui
 |---|---|---|---|---|
 | A1 | Agent | Build the YXI and record its SHA-256 and `probe_build_id`. | `build-info.json`. | The structure checks pass. This is done by `build.py`. |
 | A2 | WA (optional) | Install the YXI in local Designer and run `S1a_probe.yxmd` with AMP on. Keep the CSV as the **local fingerprint**. | `S1a_probe.csv` (local). | It runs. Its record is the baseline for A7. |
-| A3 | WA | Save `S1a_probe.yxmd` (and `S1a_probe_amp_off.yxmd`) to Alteryx One as a `.yxzp`. Note any alerts about the custom tool. If Designer cannot open the workflow without the tool installed, do A2 first, or upload `build/S1a_probe.yxzp`. | A screenshot of the save dialog and any dependency alerts. | The save succeeds. A blocking alert about the tool is itself a finding. |
+| A3 | WA | Save `S1a_probe.yxmd` to Alteryx One as a `.yxzp`. Note any alerts about the custom tool. If Designer cannot open the workflow without the tool installed, do A2 first, or upload `build/S1a_probe.yxzp`. | A screenshot of the save dialog and any dependency alerts. | The save succeeds. A blocking alert about the tool is itself a finding. |
 | A4 | WA | **Control run before upload.** Run `S1a_probe` in Alteryx One before the YXI is in EC. | The job status and the exact error text from the engine log. | **Expected to fail** with an unknown or missing tool error. If it succeeds, stop and investigate: the node already has the tool. |
 | A5 | WA | Upload `TilS1Probe.yxi` in Environment Customization. Record the upload time (UTC). Refresh until the status leaves Pending. | Screenshots of Pending and then the final status, plus the full message text. | **Installed** passes. **Failed** fails S1a at install; send the message to Alteryx. |
 | A6 | WA | Run `S1a_probe` (the `.yxzp`) again. On the Jobs page, record the Job ID and Type, then download the output ZIP. | The Jobs row, the engine log (it contains a `TilEnvProbe <field>=` line per field), and `S1a_probe.csv`. | The job succeeds, the CSV has one record, and `probe_build_id` equals A1's. |
 | A6b | WA | Run the plain `S1a_probe.yxmd` in Alteryx One, if the Designer 2026.4 `.yxmd` feature is offered. | The same as A6. | Record whether a plain `.yxmd` works. This is not required for S1a to pass. |
 | A7 | Agent | Compare the cloud record with A2 (or with the local values known from the build machine). | A short difference report. | **Cloud execution proven** when Type is `CEFD_DESKTOP`, `hostname` and `username_sha256_prefix` differ from local, and the paths or `engine_version` differ. |
-| A8 | WA | **Negative run:** run `S1a_probe_amp_off` once. | The error text. | **Expected to fail**, because SDK v2 needs AMP. Keep the text for the admin guide. If it succeeds, record whether AMP was forced on. |
-| A9 | Agent | Read `reach_dropbox_api` and `reach_dropbox_content` from A6. | Both values. | `HTTP <any status>` means egress works. `ERROR ...` (timeout, DNS, TLS) is a **blocker** for cloud support. Ask Alteryx (question 5). |
-| A10 | WA | Delete the EC resource after the spike, unless S1b follows straight away. | The final EC state. | The resource is removed. |
+| A8 | Agent | Read `reach_dropbox_api` and `reach_dropbox_content` from A6. | Both values. | `HTTP <any status>` means egress works. `ERROR ...` (timeout, DNS, TLS) is a **blocker** for cloud support. Ask Alteryx (question 5). |
+| A9 | WA | Delete the EC resource after the spike, unless S1b follows straight away. | The final EC state. | The resource is removed. |
 
 ### 4.3 S1a pass and fail criteria
 
 - **Pass:** A4 fails as expected, A5 shows Installed, A6 succeeds with a matching `probe_build_id`, and A7 proves cloud execution.
 - **Fail on install:** A5 shows Failed. Escalate with the message.
 - **Fail on runtime:** A5 shows Installed but A6 fails. Capture the engine log and escalate.
-- **Pass with a blocker:** S1a passes but A9 shows no egress. The Dropbox tools cannot work in the cloud until Alteryx explains the network path.
+- **Pass with a blocker:** S1a passes but A8 shows no egress. The Dropbox tools cannot work in the cloud until Alteryx explains the network path.
 - **Inconclusive:** A4 succeeds, or A7 cannot tell cloud from local. Investigate before changing the plan.
 
 ## 5. Results
@@ -137,8 +138,7 @@ Fill this in from the scrubbed evidence. Leave a cell empty, not guessed, if som
 | A6 cloud probe |  |  |  |  |  |  |
 | A6b plain `.yxmd` |  |  |  |  |  |  |
 | A7 comparison |  | n/a | n/a |  |  |  |
-| A8 AMP off |  |  |  |  |  |  |
-| A9 egress |  | n/a | n/a |  |  |  |
+| A8 egress |  | n/a | n/a |  |  |  |
 
 **S1a outcome:** _pending_. **Alteryx written confirmation:** _pending_.
 
@@ -168,8 +168,8 @@ The main risk is F14. Questions 3, 4 and 6 of the partner draft cover it.
 |---|---|
 | uv environment, YXI build, structure checks, SHA-256 | Engine selection (0.1) and EC availability (0.2) |
 | Unit and plugin tests (`pytest`), ruff | The baseline cloud run (0.5) |
-| Baseline workflow run on the local AMP engine | A2 to A10 |
-| Scripted `.yxzp` packages | Whether a plain `.yxmd` runs in Alteryx One (A6b) |
+| Baseline workflow run on the local AMP engine | A2 to A9 |
+| Scripted `.yxzp` packages, with the main workflow named in the zip comment | Whether a plain `.yxmd` runs in Alteryx One (A6b) |
 | Partner-channel draft | Sending the draft, and Alteryx's written reply |
 
 ## 9. Sources

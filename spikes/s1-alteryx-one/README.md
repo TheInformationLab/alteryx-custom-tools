@@ -13,10 +13,10 @@ The findings, the runbook and the results table are in [`docs/spikes/s1-alteryx-
 | `workspace/backend/ayx_plugins/til_env_probe.py` | The SDK v2 plugin. It collects facts, writes one record to `Output`, and logs every field to the engine log. |
 | `workspace/ui_static/index.html` | A static, settings-free tool UI. `scripts/build.py` adds it to the YXI. |
 | `scripts/build.py` | Builds `build/TilS1Probe.yxi` with the build ID baked in, checks its structure, and writes the SHA-256 and `build-info.json`. |
-| `scripts/package_yxzp.py` | Zips each workflow into `build/<name>.yxzp`. |
+| `scripts/package_yxzp.py` | Zips each workflow into `build/<name>.yxzp`, with the workflow's file name as the zip comment. Designer's import needs that comment to know which workflow to open. |
+| `tests/` | Tests for the build scripts. |
 | `workflows/S1_step0_baseline.yxmd` | Step 0: Text Input → Formula (`run_utc`, `engine_version`) → Browse and CSV. Standard tools only. |
-| `workflows/S1a_probe.yxmd` | TilEnvProbe → Browse and `S1a_probe.csv`. AMP on. |
-| `workflows/S1a_probe_amp_off.yxmd` | The same workflow with AMP off, for the negative run. |
+| `workflows/S1a_probe.yxmd` | TilEnvProbe → Browse and `S1a_probe.csv`. AMP only: E1 is not a target. |
 
 `build/` and `*.yxi` are gitignored.
 
@@ -26,7 +26,7 @@ Run these from `spikes/s1-alteryx-one`. Do not create a root `pyproject.toml`.
 
 ```powershell
 uv sync                                    # .venv with CPython 3.13.16
-uv run pytest                              # unit and plugin tests, no Designer, no network
+uv run pytest                              # unit, plugin and packaging tests, no Designer, no network
 uv run ruff check . ; uv run ruff format --check .
 uv run python scripts/build.py             # build/TilS1Probe.yxi, .sha256, build-info.json
 uv run python scripts/package_yxzp.py      # build/*.yxzp
