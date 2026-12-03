@@ -113,11 +113,11 @@ Build the YXI from the committed head of this branch (`uv run python scripts/bui
 | A6b | WA | Run the plain `S1a_probe.yxmd` in Alteryx One, if the Designer 2026.4 `.yxmd` feature is offered. | The same as A6. | Record whether a plain `.yxmd` works. This is not required for S1a to pass. |
 | A7 | Agent | Compare the cloud record with A2 (or with the local values known from the build machine). | A short difference report. | **Cloud execution proven** when Type is `CEFD_DESKTOP`, `hostname` and `username_sha256_prefix` differ from local, and the paths or `engine_version` differ. |
 | A8 | Agent | Read `reach_dropbox_api` and `reach_dropbox_content` from A6. | Both values. | `HTTP <any status>` means egress works. `ERROR ...` (timeout, DNS, TLS) is a **blocker** for cloud support. Ask Alteryx (question 5). |
-| A9 | WA | Delete the EC resource after the spike, unless S1b follows straight away. | The final EC state. | The resource is removed. |
+| A9 | WA | Delete the EC resource after the spike, unless S1b follows straight away. Then run `S1a_probe` once more. | The final EC state, plus the job status and error text of the last run. | The resource is removed, and the last run **fails** with a missing-tool error. If A4 was skipped, this post-removal run is the control instead. |
 
 ### 4.3 S1a pass and fail criteria
 
-- **Pass:** A4 fails as expected, A5 shows Installed, A6 succeeds with a matching `probe_build_id`, and A7 proves cloud execution.
+- **Pass:** A4 (or the post-removal run in A9) fails as expected, A5 shows Installed, A6 succeeds with a matching `probe_build_id`, and A7 proves cloud execution.
 - **Fail on install:** A5 shows Failed. Escalate with the message.
 - **Fail on runtime:** A5 shows Installed but A6 fails. Capture the engine log and escalate.
 - **Pass with a blocker:** S1a passes but A8 shows no egress. The Dropbox tools cannot work in the cloud until Alteryx explains the network path.
@@ -130,17 +130,17 @@ Fill this in from the scrubbed evidence. Leave a cell empty, not guessed, if som
 | Step | Date (UTC) | Engine / version | Job Type | Status | Key observation | Evidence file |
 |---|---|---|---|---|---|---|
 | 0.1 engine |  |  | n/a |  |  |  |
-| 0.5 baseline |  |  |  |  |  |  |
+| 0.5 baseline | 2026-12-03 | 2026.4.0.24908 |  | Passed | One row from the cloud run; the relative CSV output came back in the output ZIP. | Private evidence |
 | A2 local probe | 2026-12-03 | Designer 2026.4.0.24908 (AMP) | n/a | Passed | One record, build ID `56ac0c3-20261202T160908Z`, no warnings. See 5.1. | Private evidence |
 | A3 save `.yxzp` |  | n/a | n/a |  |  |  |
-| A4 control |  |  |  |  |  |  |
-| A5 EC install |  | n/a | n/a |  |  |  |
-| A6 cloud probe |  |  |  |  |  |  |
+| A4 control |  |  |  | Not run before upload | Replaced by the post-removal run in A9. |  |
+| A5 EC install |  | n/a | n/a | Installed (inferred from A6) | The EC status and message were not captured yet. |  |
+| A6 cloud probe | 2026-12-03 | 2026.4.0.24908 |  | Passed | One record, build ID `56ac0c3-20261202T160908Z` (matches A1), no warnings. See 5.2. | Private evidence |
 | A6b plain `.yxmd` |  |  |  |  |  |  |
-| A7 comparison |  | n/a | n/a |  |  |  |
-| A8 egress |  | n/a | n/a |  |  |  |
+| A7 comparison | 2026-12-03 | n/a | n/a | Cloud execution shown | Host, OS, user and every path differ from A2. Job Type still to confirm. See 5.2. | This doc |
+| A8 egress | 2026-12-03 | n/a | n/a | Passed | `HTTP 429` and `HTTP 404` from the cloud node: both Dropbox hosts are reachable without Data Bridge. | Private evidence |
 
-**S1a outcome:** _pending_. **Alteryx written confirmation:** _pending_.
+**S1a outcome:** _provisional pass_. A6, A7 and A8 pass. It becomes a full pass once the Job Type (`CEFD_DESKTOP`), the EC status (A5) and a failing post-removal run (A9) are recorded. **Alteryx written confirmation:** _pending_.
 
 ### 5.1 Local fingerprint (A2)
 
@@ -159,6 +159,26 @@ The local Designer run gives the values that A7 compares against. The hostname a
 | `cloud_env_var_names` | `ALTERYX_CEF_INIT`, `ALTERYX_PROXY_CONFIGURATION`, `AYX_OOP_TLS_ENABLED`, plus one unrelated variable from a local tool | Names that do **not** appear locally. `ALTERYX_CEF_INIT` refers to Designer's embedded browser, not to cloud execution. |
 | `reach_dropbox_api`, `reach_dropbox_content` | `HTTP 429`, `HTTP 404` | Any HTTP status. |
 | `probe_warnings` | Empty | Empty. Each warning names a field that the SDK could not supply. |
+
+### 5.2 Cloud record (A6) compared with local (A2)
+
+Scrubbed: the cloud hostname and username hash are not reproduced here.
+
+| Field | Local (A2) | Cloud (A6) | Reading |
+|---|---|---|---|
+| `hostname` | The workstation name | A 12-hex-character, container-style ID | Different host. |
+| `username_sha256_prefix` | Local user | A different hash | Different account (the node's service account, F13). |
+| `os_platform` | Windows 11 | `Windows-2022Server-10.0.20348-SP0` | A Windows Server 2022 node. |
+| `python_executable` | Per-user Designer install | `C:\Program Files\Alteryx\bin\Python\python-3.13.16-embed-amd64\python.exe` | A machine-wide engine install with the same embedded Python 3.13.16. |
+| `tool_install_path` | `%APPDATA%\Alteryx\Tools\TilEnvProbe_1_0\` | `C:\ProgramData\Alteryx\tools\TilEnvProbe_1_0\` | **EC installs the YXI machine-wide**, in the admin tools folder. This was previously undocumented. |
+| `workflow_dir`, `engine_temp_dir` | `%TEMP%\Staging\<GUID>` | `C:\ProgramData\Alteryx\Service\Staging\<id>\` with `__StageTemp` below it | A Server-style worker staging folder. |
+| `sdk_provider_class` | `AMPProviderV2` | `AMPProviderV2` | The tool ran under AMP. |
+| `engine_version` | `2026.4.0.24908` | `2026.4.0.24908` | The same. The workspace engine is 2026.4, so the version cannot tell the two apart; the paths do. |
+| `engine_constant_names` | Includes `Cloud` | Includes `Cloud`, `NetworkPlane`, `RunMode` and a set of `Vfs*` names | Names only. Their values were not recorded. |
+| `proxy_configuration_keys` | The three `Proxy*` keys | The same three keys | No sign of an enforced proxy. |
+| `cloud_env_var_names` | Includes `ALTERYX_CEF_INIT` | `ALTERYX_PROXY_CONFIGURATION;AYX_OOP_TLS_ENABLED` | No extra cloud-only names. The marker list did not catch a container-specific variable. |
+| `reach_dropbox_api`, `reach_dropbox_content` | `HTTP 429`, `HTTP 404` | `HTTP 429`, `HTTP 404` | Outbound HTTPS to Dropbox works from the node. |
+| `probe_warnings` | Empty | Empty | Every engine field was available. |
 
 ## 6. If S1a fails
 
