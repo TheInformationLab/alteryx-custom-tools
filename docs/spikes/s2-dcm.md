@@ -4,7 +4,7 @@
 - **Issue:** [#2](https://github.com/TheInformationLab/alteryx-custom-tools/issues/2). S3 ([#3](https://github.com/TheInformationLab/alteryx-custom-tools/issues/3)) will extend the same probe UI.
 - **Plan:** [dropbox-connector-plan.md](../plans/dropbox-connector-plan.md), decision D11 and sections 5 and 6.
 - **Code:** [`spikes/s2-dcm-probe/`](../../spikes/s2-dcm-probe/README.md)
-- **Status:** R1 and M1 to M4 passed in Designer on 2026-12-03, answering questions (a) to (d) for identical schemas. M5 and M6 (mismatched schemas) ran too. M7 (negative test) and M8 (clean-up) are pending.
+- **Status:** R1 and M1 to M4 passed in Designer on 2026-12-03, answering questions (a) to (d) for identical schemas. M5 and M6 (mismatched schemas) ran too. M7 (negative test) failed cleanly as expected. M8 (clean-up) is pending.
 - **Scope:** Designer 2026.4 Desktop only. Server is a later stage.
 
 ## 1. Questions
@@ -41,7 +41,7 @@ Evidence labels: **[Observed-AYX]** seen in tools Alteryx ships, read as data; *
 - Expected shape, from the parsers in Alteryx's tools (not a published contract):
   `dataSource.{host, parameters.<name>}` and `credentials.<role>.{parameters.<name>, secrets.<name>.value}`.
   For this schema the secret is at `credentials.oauthTokens.secrets.refreshToken.value`.
-- `credentials` is absent when the connection does not have **Allow connection for SDK** ticked (with DCM SDK access mode `Allow`).
+- ~~`credentials` is absent when the connection does not have **Allow connection for SDK** ticked (with DCM SDK access mode `Allow`).~~ **Corrected by M7:** the whole call is refused. The callback gets an error dict `{dcme_exception, detail, message: "Access denied."}` with no `errorCode` and no connection data.
 - Known variants that the parser tolerates: PascalCase keys, a base64 JSON blob under `data`.
 
 ### UI [Observed-AYX]
@@ -164,7 +164,7 @@ Fill in one row per case. Leave the "Shape" box for the key paths that R1 step 7
 | M4 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS | Yes | TIL Dropbox (S2 probe) | 160 files, no marker, none unreadable | A 1.0 reinstalled, then B uninstalled. No error dialog. A kept its saved connection and passed with a matching hash. **SDK Tools > Technology** lists the type once, now from A alone. |
 | M5 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS (informational) | Yes | **TIL Dropbox (S2 probe) [B 1.1 variant]** | 161 files, no marker, none unreadable | A 1.0 then B 1.1. No error dialog. **B 1.1's schema won**: SDK Tools lists the variant title once, and editing the existing data source shows the extra **Variant marker** field. The existing connection still works in both tools and both passed with matching hashes. The saved workflow still names `TilDcmProbeB_1_0`; the engine loaded `TilDcmProbeB_1_1` as "the most current version installed". M6 shows whether the winner is the last install or something else (version or folder order). |
 | M6 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS (informational) | Yes | **TIL Dropbox (S2 probe) [B 1.1 variant]** | 161 files, no marker, none unreadable | B 1.1 then A 1.0, the reverse of M5. No error dialog. **B 1.1's schema won again**, listed once, and the existing data source still shows **Variant marker**. Both tools passed with matching hashes. So the winner does not depend on install order. It is either the higher tool version or the later folder name (`TilDcmProbeB_1_1` sorts after `TilDcmProbeA_1_0`); this set cannot tell those apart. |
-| M7 | | | | | | | | |
+| M7 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | FAIL, as expected | Yes | **TIL Dropbox (S2 probe) [B 1.1 variant]** | 161 files, no marker, none unreadable | "Allow connection for SDK" unticked. Both probes got a reply quickly (run took 2 s) with no crash or timeout. The reply is an error, not a connection without credentials: shape `dcme_exception: DcmEException; detail: str; message: str`, message `Access denied.`, no `errorCode`. Both probes reported `has_credentials` false and `secret_length` 0. The real tools must treat this as "connection not shared with SDK tools" and say so, and must not rely on `errorCode` being present. |
 | M8 | | | | | | | | |
 
 **Shape returned by `get_connection`** (key paths and types only):
