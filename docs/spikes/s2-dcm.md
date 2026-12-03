@@ -4,7 +4,7 @@
 - **Issue:** [#2](https://github.com/TheInformationLab/alteryx-custom-tools/issues/2). S3 ([#3](https://github.com/TheInformationLab/alteryx-custom-tools/issues/3)) will extend the same probe UI.
 - **Plan:** [dropbox-connector-plan.md](../plans/dropbox-connector-plan.md), decision D11 and sections 5 and 6.
 - **Code:** [`spikes/s2-dcm-probe/`](../../spikes/s2-dcm-probe/README.md)
-- **Status:** R1 and M1 to M4 passed in Designer on 2026-12-03, answering questions (a) to (d) for identical schemas. M5 and M6 (mismatched schemas), M7 (negative test) and M8 (clean-up) are pending.
+- **Status:** R1 and M1 to M4 passed in Designer on 2026-12-03, answering questions (a) to (d) for identical schemas. M5 and M6 (mismatched schemas) ran too. M7 (negative test) and M8 (clean-up) are pending.
 - **Scope:** Designer 2026.4 Desktop only. Server is a later stage.
 
 ## 1. Questions
@@ -163,7 +163,7 @@ Fill in one row per case. Leave the "Shape" box for the key paths that R1 step 7
 | M3 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS | Yes | TIL Dropbox (S2 probe) | 160 files, no marker, none unreadable | A uninstalled, B 1.0 remains. No error dialog. The connection is still listed and the type is still offered, now from B alone. B kept its saved connection and passed with a matching hash. |
 | M4 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS | Yes | TIL Dropbox (S2 probe) | 160 files, no marker, none unreadable | A 1.0 reinstalled, then B uninstalled. No error dialog. A kept its saved connection and passed with a matching hash. **SDK Tools > Technology** lists the type once, now from A alone. |
 | M5 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS (informational) | Yes | **TIL Dropbox (S2 probe) [B 1.1 variant]** | 161 files, no marker, none unreadable | A 1.0 then B 1.1. No error dialog. **B 1.1's schema won**: SDK Tools lists the variant title once, and editing the existing data source shows the extra **Variant marker** field. The existing connection still works in both tools and both passed with matching hashes. The saved workflow still names `TilDcmProbeB_1_0`; the engine loaded `TilDcmProbeB_1_1` as "the most current version installed". M6 shows whether the winner is the last install or something else (version or folder order). |
-| M6 | | | | | | | | |
+| M6 | 2026-12-03 | 2026.4.0.24908 | `Only` / `Allow` | PASS (informational) | Yes | **TIL Dropbox (S2 probe) [B 1.1 variant]** | 161 files, no marker, none unreadable | B 1.1 then A 1.0, the reverse of M5. No error dialog. **B 1.1's schema won again**, listed once, and the existing data source still shows **Variant marker**. Both tools passed with matching hashes. So the winner does not depend on install order. It is either the higher tool version or the later folder name (`TilDcmProbeB_1_1` sorts after `TilDcmProbeA_1_0`); this set cannot tell those apart. |
 | M7 | | | | | | | | |
 | M8 | | | | | | | | |
 
@@ -210,4 +210,4 @@ R1 observations:
 - (a) Yes. The schemas installed from the `.yxi` with no error, and Designer offered the data source and credential types.
 - (b) Yes. The filtered picker opened Designer's dialog and the UI stored only the connection ID (`DcmType='ConnectionId'`), next to an empty `Secrets` element that Designer adds.
 - (c) Yes. `get_connection` returned the secret to the backend (hash matched), and the marker appeared in none of the 158 scanned files: workflow XML, SDK and Designer logs, engine temp files, console output.
-- (d) Yes, for byte-identical schemas. In M1 to M4 one connection worked in both packages, installed in either order, and survived either package being uninstalled. The type was listed once, the connection ID never changed, and there were no error dialogs. Mismatched schemas (M5, M6) are pending.
+- (d) Yes, for byte-identical schemas. In M1 to M4 one connection worked in both packages, installed in either order, and survived either package being uninstalled. The type was listed once, the connection ID never changed, and there were no error dialogs. With mismatched schemas (M5, M6) there is still no error and the connection keeps working, but one package's schema silently replaces the other's, whatever the install order: here B 1.1, the higher version and the later folder name. The unused copy is ignored. So the real tools must ship byte-identical schemas (CI drift check across both `.yxi`), and a schema change must ship in both tools in the same release. A single schema-owning package is not needed.
