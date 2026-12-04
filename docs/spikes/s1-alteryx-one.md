@@ -4,6 +4,7 @@
 - **Plan:** [Dropbox connector plan](../plans/dropbox-connector-plan.md), sections 1, 5 and 9
 - **Code:** [`spikes/s1-alteryx-one/`](../../spikes/s1-alteryx-one/README.md)
 - **Feedback and later-validation notes:** [s1-alteryx-one-feedback.md](s1-alteryx-one-feedback.md)
+- **Alteryx dev team questions:** [s1-alteryx-dev-questions.md](s1-alteryx-dev-questions.md) (DCM upload / custom-schema support for SDK tools in Alteryx One needs Alteryx clarification and fixing)
 - **Status:** S1a **passed** on Alteryx One Workspace Execution on 2026-12-03 (section 5). S1b **failed on access** on 2026-12-04: Workspace Execution cannot read a DCM connection of a custom type today (section 7).
 - **Desk research date:** 2026-12-01. All sources were accessed that day.
 
@@ -261,7 +262,7 @@ What this means:
 
 For the connector:
 
-- **Plan for Workspace Execution not being supported.** Follow section 6: support Desktop and Server, and list Workspace Execution as "not supported yet" for DCM-backed tools. Record this in the Phase 0 go/no-go note and plan section 5.
+- **Plan for Workspace Execution not being supported.** Follow section 6: support Desktop and Server, and list Workspace Execution as "not supported yet" for DCM-backed tools. Record this in the Phase 0 go/no-go note and plan section 5. **Note:** DCM schema upload and SDK access for EC-uploaded tools in Alteryx One needs Alteryx clarification and fixing; see the questions for the Alteryx Development team in [s1-alteryx-dev-questions.md](s1-alteryx-dev-questions.md).
 - **Re-test on each Alteryx One release.** Look for EC registering custom DCM schemas, or for an SDK setting on cloud connections.
 - **Raise a tool error on any DCM error.** The real tools must not write a record and let the job succeed.
 - **Turn DCM errors into clear messages.** `404` means "this connection is not in Alteryx One". `Access denied.` means "this connection is not shared with SDK tools". Do not rely on `errorCode`, because `Access denied.` replies have none.

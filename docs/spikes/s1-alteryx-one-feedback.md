@@ -1,6 +1,6 @@
 # Spike S1: Alteryx One notes for later validation and feedback
 
-Part of [spike S1](s1-alteryx-one.md), issue #1.
+Part of [spike S1](s1-alteryx-one.md), issue #1. For the direct technical questions to raise with the Alteryx Development team (DCM schema upload and SDK access in Alteryx One need Alteryx clarification and fixing), see [s1-alteryx-dev-questions.md](s1-alteryx-dev-questions.md).
 
 This is a **reference list**, not a request to Alteryx. S1a tested the main questions directly. The list keeps:
 
@@ -51,5 +51,5 @@ It contains no personal or workspace details.
 | FB5 | Saving a workflow that uses a custom tool to Alteryx One showed no alert. The first sign of a missing tool is the failed cloud run. | When saving, warn that custom tools must be in the workspace's EC. |
 | FB6 | One broken shared connection in the local DCM store makes **Synchronize** fail for every connection: *Missing (controlling) private connection portion for shareable connection portion.* The error does not name the connection. The user cannot delete it (not the owner), a Server admin cannot (it no longer exists there), and Backup and Restore brings it back. The save-time sync appears to fail silently for the same reason. | Name the failing connection, skip it and sync the rest, and let users remove orphaned shares. |
 | FB7 | When saving to Alteryx One, **Manage Dependencies** lists Input and Output files but not the DCM connections that SDK tools use, so there is no sign whether they will sync. | List SDK tools' DCM connections as dependencies, with their sync status. |
-| FB8 | EC installs a YXI on the nodes but does not register its `DcmSchemas` with Alteryx One's DCM service. A synced connection of that type shows as broken and cannot be edited, and the sync drops "Allow connection for SDK". So partner tools cannot use DCM on Workspace Execution. | Register DCM schemas from EC-installed YXIs, keep "Allow connection for SDK" when syncing, and allow it to be set in Alteryx One. |
+| FB8 | EC installs a YXI on the nodes but does not register its `DcmSchemas` with Alteryx One's DCM service. A synced connection of that type shows as broken and cannot be edited, and the sync drops "Allow connection for SDK". So partner tools cannot use DCM on Workspace Execution. **(Needs Alteryx clarification and fixing — see [s1-alteryx-dev-questions.md](s1-alteryx-dev-questions.md).)** | Register DCM schemas from EC-installed YXIs, keep "Allow connection for SDK" when syncing, and allow it to be set in Alteryx One. |
 | FB9 | The Alteryx One page for a connection of an unknown type shows untranslated labels, such as `dc.ConnectionSchemaDoesNotExistWarning`, `dc.Edit` and `dc.AllowCredentialForSdk`. | Add the missing translations, and explain how to fix the connection. |

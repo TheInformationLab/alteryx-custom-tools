@@ -131,7 +131,7 @@ Initial findings came from help.alteryx.com; Spike S1 tested Designer Desktop 20
 - **S1a (2026-12-03, passed):** An SDK v2 `.yxi` built for Python 3.13 installs through Environment Customization (`Success`, version `--`), runs under AMP on a Windows Server 2022 container (`CEFD_DESKTOP`, `2026.4` engine), and reaches `api.dropboxapi.com` and `content.dropboxapi.com` over HTTPS without Data Bridge. Removing the EC resource removes the tool from nodes.
 - **Workflows:** `.yxzp` packages saved from Designer (with the main workflow filename in the zip comment) run in Alteryx One; workflows with dependencies still require `.yxzp` in Designer 2026.4.
 - **S1b (2026-12-04, failed on access):** DCM connections sync via Alteryx Links with the same ID (`c.cid.<GUID>`) once the local DCM store has no orphaned shared connections (which break **Synchronize** globally and make save-time sync fail silently). However, EC does not register `DcmSchemas` with Alteryx One's DCM service, so synced custom-type connections appear broken (`Technology: Unknown`), cannot be edited, and lose **Allow connection for SDK**. The node's lookup is refused with `Access denied.` (no `errorCode`).
-- **Scope and error handling:** List Alteryx One Workspace Execution as **not supported yet** for DCM-backed tools and re-test on each Alteryx One release. In the real tools, raise a tool error on any DCM lookup error (otherwise Alteryx One marks the job as succeeded) and map `Access denied.` / `404` to clear user messages.
+- **Scope and error handling:** List Alteryx One Workspace Execution as **not supported yet** for DCM-backed tools and re-test on each Alteryx One release. **The DCM upload / custom-schema support for SDK tools in Alteryx One needs Alteryx clarification and fixing** — open questions for the Alteryx Development team are tracked in [s1-alteryx-dev-questions.md](../spikes/s1-alteryx-dev-questions.md). In the real tools, raise a tool error on any DCM lookup error (otherwise Alteryx One marks the job as succeeded) and map `Access denied.` / `404` to clear user messages.
 
 ### Server requirements
 
@@ -291,7 +291,7 @@ Decided 2026-12-01:
 
 Decided 2026-12-04 (Spike S1):
 
-- v1 targets Designer Desktop (including Alteryx One-licensed Desktop) and Alteryx Server only; Alteryx One Workspace Execution is listed as "not supported yet" until EC registers custom DCM schemas and preserves SDK access.
+- v1 targets Designer Desktop (including Alteryx One-licensed Desktop) and Alteryx Server only; Alteryx One Workspace Execution is listed as "not supported yet" until Alteryx clarifies or fixes EC custom DCM schema registration and SDK access ([s1-alteryx-dev-questions.md](../spikes/s1-alteryx-dev-questions.md)).
 
 Still open:
 
