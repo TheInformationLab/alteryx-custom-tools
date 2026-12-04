@@ -217,7 +217,7 @@ Follow plan section 9 and the research fallbacks. F1 is the default: support Des
 | B10 | 2026-12-04 | Manual **Synchronize** on the clean store. | It ran without error, but the connection stayed broken and "Allow connection for SDK" stayed unticked. |
 | B11 | — | Rotation (change the secret in Alteryx One only). | **Not possible.** Alteryx One cannot edit the connection (7.4). |
 | B12 | 2026-12-03/04 | Leak check on both output ZIPs. | **0 matches.** No secret reached the output or the logs. |
-| B13 | — | Clean-up. | Pending, see 7.6. |
+| B13 | 2026-12-04 | Clean-up. | **Done** (see 7.6): EC resource and cloud connection deleted, local probes and test connections removed, leak scan clean, local DCM store resynced cleanly. |
 
 ### 7.3 Why the first manual sync failed
 
@@ -267,12 +267,12 @@ For the connector:
 - **Raise a tool error on any DCM error.** The real tools must not write a record and let the job succeed.
 - **Turn DCM errors into clear messages.** `404` means "this connection is not in Alteryx One". `Access denied.` means "this connection is not shared with SDK tools". Do not rely on `errorCode`, because `Access denied.` replies have none.
 
-### 7.6 Clean-up (to do)
+### 7.6 Clean-up (done, 2026-12-04)
 
-1. In EC, delete the probe A resource.
-2. In Alteryx One, delete the `TIL Dropbox Test` connection.
-3. In Designer, with Designer closed, restore the original DCM store from the folder it was set aside in. Then delete the temporary store folders and the DCM backup file, which holds real credentials.
-4. Run S2's M8 (probe and connection clean-up and a final scan) in [s2-dcm.md](s2-dcm.md).
+1. **Done:** In EC, deleted the probe A resource.
+2. **Done:** In Alteryx One, deleted the `TIL Dropbox Test` connection.
+3. **Done:** Chose a clean DCM resync in Designer rather than restoring the prior store (leaving behind the 7 orphaned Server shares from 7.3), once no local-only connections were needed.
+4. **Done:** Completed S2's M8 (probe tools and test connections deleted; leak scan clean) in [s2-dcm.md](s2-dcm.md).
 
 ## 8. Offline vs in Alteryx One
 
