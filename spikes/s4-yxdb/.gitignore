@@ -1,0 +1,6 @@
+# Generated at test time: fixtures, workflows with local paths, engine logs, results
+out/
+# Build artefacts from scripts/build_yxi.py and ayx_plugin_cli
+workspace/ui/
+workspace/main.pyz
+*.egg-info/

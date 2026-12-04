@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TIL YXDB Probe</title>
+  <style>
+    body { font: 13px "Segoe UI", sans-serif; margin: 12px; color: #1f2933; background: #fff; }
+    label { display: block; margin: 10px 0 4px; font-weight: 600; }
+    input, select { width: 100%; box-sizing: border-box; padding: 4px; font: inherit; }
+    p.note { color: #52606d; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <p class="note">Spike S4 probe. Not for release.</p>
+  <label for="Mode">Mode</label>
+  <select id="Mode">
+    <option value="read">read: YXDB file to records</option>
+    <option value="write">write: records to YXDB file</option>
+  </select>
+  <label for="Path">YXDB path</label>
+  <input id="Path" type="text" placeholder="C:\path\to\file.yxdb">
+  <label for="ChunkRows">Chunk rows</label>
+  <input id="ChunkRows" type="number" min="1" value="100000">
+  <label for="ReadMethod">Read method</label>
+  <select id="ReadMethod">
+    <option value="chunked">chunked (read_records, bounded)</option>
+    <option value="bulk">bulk (read_nparrays)</option>
+  </select>
+  <label for="Spatial">Spatial output</label>
+  <select id="Spatial">
+    <option value="spatialobj">SpatialObj</option>
+    <option value="text">GeoJSON text (V_WString)</option>
+  </select>
+  <script>
+    (function () {
+      var KEYS = ["Mode", "Path", "ChunkRows", "ReadMethod", "Spatial"];
+      var ayx = window.Alteryx = window.Alteryx || {};
+
+      function text(value) {
+        if (value && typeof value === "object") { value = value["#text"] || value["@value"]; }
+        return value === undefined || value === null ? "" : String(value);
+      }
+
+      function send(message) {
+        if (typeof ayx.JsEvent === "function") { ayx.JsEvent(JSON.stringify(message)); }
+      }
+
+      ayx.Gui = {
+        Callbacks: {},
+        SetConfiguration: function (current) {
+          var outer = current && current.Configuration;
+          var config = (outer && outer.Configuration) || {};
+          KEYS.forEach(function (key) {
+            var value = text(config[key]);
+            if (value) { document.getElementById(key).value = value; }
+          });
+          send({ Event: "SetConfiguration" });
+        },
+        GetConfiguration: function () {
+          var config = {};
+          KEYS.forEach(function (key) { config[key] = document.getElementById(key).value; });
+          send({ Event: "GetConfiguration", Configuration: { Configuration: config, Annotation: "" } });
+        }
+      };
+    }());
+  </script>
+</body>
+</html>

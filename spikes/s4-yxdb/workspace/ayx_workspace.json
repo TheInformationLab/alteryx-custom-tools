@@ -1,0 +1,55 @@
+{
+    "name": "TilYxdbProbe",
+    "tool_category": "TIL Spikes",
+    "package_icon_path": "configuration\\default_package_icon.png",
+    "author": "The Information Lab",
+    "company": "The Information Lab",
+    "copyright": "2026",
+    "description": "Spike S4 probe: PyYXDBReader in an SDK v2 tool (not for release)",
+    "ayx_cli_version": "1.4.0",
+    "backend_language": "python",
+    "backend_language_settings": {
+        "python_version": "3.13",
+        "requirements_local_path": "backends\\requirements-local.txt",
+        "requirements_thirdparty_path": "backends\\requirements-thirdparty.txt"
+    },
+    "tools": {
+        "TilYxdbProbe": {
+            "backend": {
+                "tool_module": "ayx_plugins",
+                "tool_class_name": "TilYxdbProbe"
+            },
+            "ui": {},
+            "configuration": {
+                "long_name": "TIL YXDB Probe (S4 spike)",
+                "description": "S4 probe: read or write YXDB via Designer's PyYXDBReader",
+                "version": "1.0",
+                "search_tags": [],
+                "help_url": "https://github.com/TheInformationLab/alteryx-custom-tools/blob/main/docs/spikes/s4-yxdb.md",
+                "icon_path": "configuration\\TilYxdbProbe_1_0\\icon.png",
+                "input_anchors": {
+                    "Input": {
+                        "label": "I",
+                        "allow_multiple": false,
+                        "optional": true
+                    }
+                },
+                "output_anchors": {
+                    "Output": {
+                        "label": "O",
+                        "allow_multiple": false,
+                        "optional": false
+                    },
+                    "Diagnostics": {
+                        "label": "D",
+                        "allow_multiple": false,
+                        "optional": true
+                    }
+                },
+                "dcm_namespace": "",
+                "writes_output_data": true
+            }
+        }
+    },
+    "tool_version": "1.0"
+}
