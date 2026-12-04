@@ -1,0 +1,33 @@
+[project]
+name = "s4-yxdb-spike"
+version = "0.0.0"
+description = "Spike S4: PyYXDBReader inside an out-of-process SDK v2 tool (not released)"
+requires-python = "==3.13.*"
+dependencies = [
+    "ayx-plugin-cli==1.4.0",
+    "ayx-python-sdk==2.6.1",
+    "click>=8.1,<8.2",
+    "pip",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["workspace/backend", "scripts"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["workspace/backend/setup.py", "out"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
