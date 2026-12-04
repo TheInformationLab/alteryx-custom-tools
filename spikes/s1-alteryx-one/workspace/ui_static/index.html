@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TilEnvProbe</title>
+  <style>
+    body { font-family: "Segoe UI", sans-serif; font-size: 12px; margin: 12px; color: #222; }
+    h1 { font-size: 14px; margin: 0 0 8px; }
+    code { background: #f2f2f2; padding: 0 2px; }
+  </style>
+</head>
+<body>
+  <h1>TIL environment probe (spike S1a)</h1>
+  <p>This tool has no settings. When the workflow runs, it writes one record that describes
+     where it ran: host, Python, SDK, engine, a hash of the user name, environment variable
+     names that suggest a cloud node, and whether the Dropbox API hosts are reachable over HTTPS.</p>
+  <p>It needs AMP. It sends no credentials anywhere.</p>
+  <p>Not for production use.</p>
+  <script>
+    // Minimal HTML GUI handshake: the tool stores an empty configuration.
+    // Designer calls these functions when the panel opens and closes.
+    (function () {
+      var alteryx = window.Alteryx = window.Alteryx || {};
+      var gui = alteryx.Gui = alteryx.Gui || {};
+      function send(message) {
+        if (typeof alteryx.JsEvent === "function") {
+          alteryx.JsEvent(JSON.stringify(message));
+        }
+      }
+      gui.SetConfiguration = function () {
+        send({ Event: "SetConfiguration" });
+      };
+      gui.GetConfiguration = function () {
+        send({ Event: "GetConfiguration", Configuration: { Configuration: {}, Annotation: "" } });
+      };
+    })();
+  </script>
+</body>
+</html>

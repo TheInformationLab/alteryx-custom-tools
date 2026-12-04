@@ -116,21 +116,22 @@ Fallback if the UI cannot create DCM connections (spike S3): a "Get refresh toke
 
 ## 5. Platform support and DCM
 
-All findings here come from search-result snippets of help.alteryx.com. The pages render empty to automated fetchers, so each needs checking by hand in Phase 0.
+Initial findings came from help.alteryx.com; Spike S1 tested Designer Desktop 2026.4 and Alteryx One Workspace Execution in Dec 2026 ([s1-alteryx-one.md](../spikes/s1-alteryx-one.md)). Alteryx Server remains documented only and still needs checking in Phase 0.
 
 | Platform | Python 3.13 build | How the tool gets there | Status |
 |----------|-------------------|-------------------------|--------|
-| Designer Desktop 2026.1+ (including Alteryx One-licensed Designer) | Yes | User opens the `.yxi` | Proven: template built locally; run test pending |
-| Alteryx One **Workspace Execution** (formerly Cloud Execution for Desktop) | Expected | Workspace admin uploads the `.yxi` under **Environment Customization**. The platform installs it on execution nodes (release notes, 14 Aug 2026). | Unverified for SDK v2 tools. They need the AMP engine, and the Data Plane page still says "custom tools are not supported". |
+| Designer Desktop 2026.1+ (including Alteryx One-licensed Designer) | Yes | User opens the `.yxi` | Proven on Designer 2026.4 (S1a/S1b) |
+| Alteryx One **Workspace Execution** (formerly Cloud Execution for Desktop) | Yes (2026.4 tested) | Workspace admin uploads the `.yxi` under **Environment Customization** (installs machine-wide in `C:\ProgramData\Alteryx\Tools\` on Windows Server 2022 nodes). | **Not supported yet** for DCM-backed tools (S1b, 2026-12-04). S1a passed (SDK v2/AMP tools install and run under EC, and Dropbox hosts are reachable), but S1b failed on access: EC does not register custom `DcmSchemas` with Alteryx One, and sync drops **Allow connection for SDK**. |
 | Alteryx Server 2026.1+ | Yes | Admin installs the `.yxi` for all users on every worker and UI node, then restarts AlteryxService | Documented |
 | Designer/Server 2024.1–2025.x | No (needs a 3.10 build) | As above | Only if D6 is approved |
 | Alteryx Marketplace | n/a | Needs Alteryx Partner status, security scans, a support contact and docs | Optional channel |
 
-### Alteryx One requirements (to confirm in S1)
+### Alteryx One (Spike S1 findings)
 
-- Workflows must be packaged as `.yxzp` to run from the Alteryx One library (July 2026 release notes).
-- DCM connections reach Alteryx One through **Alteryx Links** sync. Only DCM connections sync, which suits the DCM-only design.
-- Unknown: whether the DCM SDK access setting and the per-connection **Allow in SDKs** flag apply to Workspace Execution. Test an end-to-end run, and ask Alteryx (TIL partner channel) for written confirmation that SDK v2 / AMP tools are supported in Environment Customization.
+- **S1a (2026-12-03, passed):** An SDK v2 `.yxi` built for Python 3.13 installs through Environment Customization (`Success`, version `--`), runs under AMP on a Windows Server 2022 container (`CEFD_DESKTOP`, `2026.4` engine), and reaches `api.dropboxapi.com` and `content.dropboxapi.com` over HTTPS without Data Bridge. Removing the EC resource removes the tool from nodes.
+- **Workflows:** `.yxzp` packages saved from Designer (with the main workflow filename in the zip comment) run in Alteryx One; workflows with dependencies still require `.yxzp` in Designer 2026.4.
+- **S1b (2026-12-04, failed on access):** DCM connections sync via Alteryx Links with the same ID (`c.cid.<GUID>`) once the local DCM store has no orphaned shared connections (which break **Synchronize** globally and make save-time sync fail silently). However, EC does not register `DcmSchemas` with Alteryx One's DCM service, so synced custom-type connections appear broken (`Technology: Unknown`), cannot be edited, and lose **Allow connection for SDK**. The node's lookup is refused with `Access denied.` (no `errorCode`).
+- **Scope and error handling:** List Alteryx One Workspace Execution as **not supported yet** for DCM-backed tools and re-test on each Alteryx One release. **The DCM upload / custom-schema support for SDK tools in Alteryx One needs Alteryx clarification and fixing** — open questions for the Alteryx Development team are tracked in [s1-alteryx-dev-questions.md](../spikes/s1-alteryx-dev-questions.md). In the real tools, raise a tool error on any DCM lookup error (otherwise Alteryx One marks the job as succeeded) and map `Access denied.` / `404` to clear user messages.
 
 ### Server requirements
 
@@ -149,6 +150,7 @@ All findings here come from search-result snippets of help.alteryx.com. The page
 - **Admin settings users must know about:**
   - DCM **SDK (Gallery) Tools** must be `Allow` (then tick **Allow connection for SDK** on the credential) or `AllowAll`. `Deny` blocks the tool completely.
   - DCM modes `DCM Only` and `DCM Enforced` are compatible, because the tool only uses DCM.
+- **Error handling:** Raise a tool error on any DCM error (do not emit a record and succeed), and do not depend on `errorCode` being present (`Access denied.` omits it).
 
 ## 6. Repository layout (tool collection)
 
@@ -192,7 +194,7 @@ Estimates are rough and assume one developer. Phase 0 can change the scope.
 
 | Spike | Question | Exit evidence |
 |-------|----------|---------------|
-| S1 | Does an SDK v2 `.yxi` run on Alteryx One Workspace Execution via Environment Customization, with a DCM connection synced through Alteryx Links? (section 5) | The template tool, then a DCM-reading tool, executed from a `.yxzp` in Alteryx One. Needs an Alteryx One workspace with admin rights. |
+| S1 | Does an SDK v2 `.yxi` run on Alteryx One Workspace Execution via Environment Customization, with a DCM connection synced through Alteryx Links? (section 5) | The template tool, then a DCM-reading tool, executed from a `.yxzp` in Alteryx One. **Done (2026-12-04):** S1a passed; S1b failed on custom DCM access. Workspace Execution is "not supported yet" for v1. |
 | S2 | Custom DCM schema plus connection picker plus `get_connection` on Desktop, then on Server with a shared or synced connection. Also: two separately installed packages registering identical schemas in the same DCM namespace do not conflict, in either install order. | Workflow runs with secrets from DCM and nothing in the workflow XML. One connection works in both tools. |
 | S3 | Can the tool UI create or update a DCM connection (PKCE sign-in in the UI)? | Working prototype, or switch to the fallback in section 4 |
 | S4 | YXDB read and write from an out-of-process SDK v2 tool | Working round trip, or YXDB moves out of v1 |
@@ -229,7 +231,7 @@ React template from the CLI: DCM connection picker, Connect to Dropbox (PKCE), p
 |----------|-------|
 | Designer 2026.x | Personal and Business accounts, team space, proxy and PAC, large files, DCM Optional / Only / Enforced |
 | Alteryx Server 2026.x | Scheduled run, run-as account, DCM sync, SDK access Allow / AllowAll |
-| Alteryx One | Workspace Execution: `.yxzp` run, scheduled run, DCM connection synced via Alteryx Links, YXI installed through Environment Customization |
+| Alteryx One | **Not supported yet in v1** (S1b failed on custom DCM access; Alteryx One-licensed Desktop is covered under Designer 2026.x). Re-test Workspace Execution on new Alteryx One releases for EC schema registration and cloud SDK access. |
 | Designer/Server 2024.1–2025.x | Only if a Python 3.10 build is approved (D6) |
 
 ### Phase 7: Dropbox production approval (runs alongside)
@@ -270,7 +272,7 @@ Add the icon and branding, then apply once beta users approach 50. Track the 2-w
 
 | Risk | Likelihood | Impact | Mitigation |
 |------|-----------|--------|-----------|
-| SDK v2 tools do not run in Alteryx One Workspace Execution (AMP or customization limits) | Medium | High | Spike S1 runs before any build work. Get written confirmation from Alteryx. Fallback: Alteryx One-licensed Desktop and Server only. |
+| SDK v2 tools do not run in Alteryx One Workspace Execution (AMP or customization limits) | Realised (S1b, DCM) | High | S1a proved SDK v2/AMP tools run under EC, but S1b proved EC does not register custom DCM schemas and sync drops **Allow connection for SDK**. Fallback applied: Designer Desktop (including Alteryx One-licensed Desktop) and Server only; Workspace Execution listed as "not supported yet". |
 | DCM UI APIs (create or select a connection) are undocumented or unstable | Medium | Medium | Spike S3; manual DCM fallback |
 | Dropbox freezes the app at 50 users before production approval | Medium | High | Apply early; bring-your-own app key option |
 | Server admins set DCM SDK access to Deny | Medium | Medium | Admin guide; clear error message |
@@ -287,9 +289,13 @@ Decided 2026-12-01:
 - Separate Input and Output packages (D11).
 - Team-admin "act as member" mode is out of v1 (D9).
 
+Decided 2026-12-04 (Spike S1):
+
+- v1 targets Designer Desktop (including Alteryx One-licensed Desktop) and Alteryx Server only; Alteryx One Workspace Execution is listed as "not supported yet" until Alteryx clarifies or fixes EC custom DCM schema registration and SDK access ([s1-alteryx-dev-questions.md](../spikes/s1-alteryx-dev-questions.md)).
+
 Still open:
 
 1. Must v1 support Designer/Server 2024.1–2025.x (Python 3.10 build), or only 2026.1+? (D6)
 2. Licence for the repository as a whole. Apache-2.0 matches the derived Dropbox code; to be confirmed by TIL.
 3. Which TIL-controlled Dropbox account receives the app transfer?
-4. Which Alteryx One workspace with admin rights can be used for spike S1?
+4. ~~Which Alteryx One workspace with admin rights can be used for spike S1?~~ Resolved: tested on an Enterprise sandbox workspace with admin rights in S1 (2026-12-03/04).
