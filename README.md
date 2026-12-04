@@ -18,6 +18,7 @@ These tools are not made, endorsed or supported by Alteryx, Inc. or Dropbox, Inc
 ## Plans
 
 - [Dropbox connector upgrade and release plan](docs/plans/dropbox-connector-plan.md)
+- [Spike S4: YXDB from an out-of-process SDK v2 tool](docs/spikes/s4-yxdb.md)
 
 ## Downloads
 
