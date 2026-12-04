@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "til-dcm-probe-core"
+version = "0.1.0"
+description = "Shared backend code for the S2 DCM probe tools (spike only)"
+requires-python = ">=3.13"
+# ayx-python-sdk and pyarrow come from each workspace's requirements-thirdparty.txt.
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]

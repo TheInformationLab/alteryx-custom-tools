@@ -1,0 +1,44 @@
+{
+    "name": "TilDcmProbeB",
+    "tool_category": "TIL Spikes",
+    "package_icon_path": "configuration\\default_package_icon.png",
+    "author": "The Information Lab",
+    "company": "The Information Lab",
+    "copyright": "2026",
+    "description": "Spike S2 DCM probe B (not for release)",
+    "ayx_cli_version": "1.4.0",
+    "backend_language": "python",
+    "backend_language_settings": {
+        "python_version": "3.13",
+        "requirements_local_path": "backends\\requirements-local.txt",
+        "requirements_thirdparty_path": "backends\\requirements-thirdparty.txt"
+    },
+    "tools": {
+        "TilDcmProbeB": {
+            "backend": {
+                "tool_module": "ayx_plugins",
+                "tool_class_name": "TilDcmProbeB"
+            },
+            "ui": {},
+            "configuration": {
+                "long_name": "TilDcmProbeB",
+                "description": "S2 DCM probe B: reports the redacted shape of a DCM connection",
+                "version": "1.0",
+                "search_tags": [],
+                "help_url": "https://help.alteryx.com/developer-help",
+                "icon_path": "configuration\\TilDcmProbeB_1_0\\icon.png",
+                "input_anchors": {},
+                "output_anchors": {
+                    "Output": {
+                        "label": "",
+                        "allow_multiple": false,
+                        "optional": false
+                    }
+                },
+                "dcm_namespace": "tildropbox",
+                "writes_output_data": false
+            }
+        }
+    },
+    "tool_version": "1.0"
+}

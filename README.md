@@ -22,6 +22,7 @@ These tools are not made, endorsed or supported by Alteryx, Inc. or Dropbox, Inc
 ## Spikes
 
 - [S1: SDK v2 tools on Alteryx One Workspace Execution](docs/spikes/s1-alteryx-one.md) (probe code in `spikes/s1-alteryx-one/`)
+- [S2: custom DCM schemas, connection picker and `get_connection`](docs/spikes/s2-dcm.md) (Desktop stage)
 
 ## Downloads
 
