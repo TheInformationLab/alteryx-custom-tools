@@ -1,6 +1,10 @@
-# Spike S1a: environment probe for Alteryx One Workspace Execution
+# Spike S1: probes for Alteryx One Workspace Execution
 
 Throwaway spike code for [issue #1](https://github.com/TheInformationLab/alteryx-custom-tools/issues/1). It is not shipped.
+
+- **S1a** (`workspace/`, `TilS1Probe.yxi`): an environment probe. It passed on 2026-12-03.
+- **S1b** reused probe A from [spike S2](../s2-dcm-probe/README.md) to read a DCM connection on Workspace Execution. It failed on access on 2026-12-04. Only its leak check lives here.
+
 The findings, the runbook and the results table are in [`docs/spikes/s1-alteryx-one.md`](../../docs/spikes/s1-alteryx-one.md).
 
 ## What is here
@@ -13,6 +17,7 @@ The findings, the runbook and the results table are in [`docs/spikes/s1-alteryx-
 | `workspace/backend/ayx_plugins/til_env_probe.py` | The SDK v2 plugin. It collects facts, writes one record to `Output`, and logs every field to the engine log. |
 | `workspace/ui_static/index.html` | A static, settings-free tool UI. `scripts/build.py` adds it to the YXI. |
 | `scripts/build.py` | Builds `build/TilS1Probe.yxi` with the build ID baked in, checks its structure, and writes the SHA-256 and `build-info.json`. |
+| `scripts/check_no_token.py` | Searches output ZIPs for test secrets in UTF-8 and UTF-16 and prints only match counts. S1b step B12. |
 | `scripts/package_yxzp.py` | Zips each workflow into `build/<name>.yxzp`, with the workflow's file name as the zip comment. Designer's import needs that comment to know which workflow to open. |
 | `tests/` | Tests for the build scripts. |
 | `workflows/S1_step0_baseline.yxmd` | Step 0: Text Input → Formula (`run_utc`, `engine_version`) → Browse and CSV. Standard tools only. |
@@ -38,9 +43,9 @@ uv run python scripts/package_yxzp.py      # build/*.yxzp
 - **Do not run `ayx_plugin_cli create-yxi` directly.** A YXI built that way has no `_build_info.py`, and the probe stops with an error that says how to build it properly.
 - **Packaging warning:** pip prints a dependency-conflict warning (`ayx-plugin-cli 1.4.0 requires packaging==24.2`). It is about the build environment, not the bundled `site-packages`. The build still succeeds.
 
-## The record
+## The S1a record
 
-One row. Every column is a string.
+One row. Every column is a string. The S1b record is probe A's; see [section 7.1 of the spike doc](../../docs/spikes/s1-alteryx-one.md#71-set-up).
 
 | Column | Meaning |
 |---|---|
